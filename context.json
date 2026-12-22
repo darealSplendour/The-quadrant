@@ -4,11 +4,11 @@
     "away": "Leeds",
     "kickoff_utc": "2026-12-26T12:30:00+00:00",
     "weather": {
-      "temp_c": 9.8,
-      "precip_mm": 1.1,
-      "wind_kmh": 18.4,
-      "adj_pct": -0.02,
-      "note": "Light rain or breezy (-2%)"
+      "temp_c": 7.2,
+      "precip_mm": 2.0,
+      "wind_kmh": 29.5,
+      "adj_pct": -0.05,
+      "note": "Heavy rain or strong wind (-5%)"
     },
     "team_news": {
       "adj_pct": 0.0,
@@ -82,9 +82,9 @@
     "weather": {
       "temp_c": 6.6,
       "precip_mm": 0.0,
-      "wind_kmh": 17.6,
-      "adj_pct": 0.0,
-      "note": "Clear / calm"
+      "wind_kmh": 23.8,
+      "adj_pct": -0.02,
+      "note": "Light rain or breezy (-2%)"
     },
     "team_news": {
       "adj_pct": 0.0,
@@ -141,6 +141,54 @@
     "home": "Crystal Palace",
     "away": "Arsenal",
     "kickoff_utc": "2026-12-27T19:00:00+00:00",
+    "weather": null,
+    "team_news": {
+      "adj_pct": 0.0,
+      "note": "No update yet"
+    },
+    "game_script": {
+      "adj_pct": 0.0,
+      "note": "Normal"
+    }
+  },
+  "2026-12-29_Hull_vs_Leeds": {
+    "home": "Hull",
+    "away": "Leeds",
+    "kickoff_utc": "2026-12-29T19:30:00+00:00",
+    "weather": {
+      "temp_c": 4.8,
+      "precip_mm": 0.0,
+      "wind_kmh": 19.4,
+      "adj_pct": 0.0,
+      "note": "Clear / calm"
+    },
+    "team_news": {
+      "adj_pct": 0.0,
+      "note": "No update yet"
+    },
+    "game_script": {
+      "adj_pct": 0.0,
+      "note": "Normal"
+    }
+  },
+  "2026-12-29_Spurs_vs_Brighton": {
+    "home": "Spurs",
+    "away": "Brighton",
+    "kickoff_utc": "2026-12-29T19:30:00+00:00",
+    "weather": null,
+    "team_news": {
+      "adj_pct": 0.0,
+      "note": "No update yet"
+    },
+    "game_script": {
+      "adj_pct": 0.0,
+      "note": "Normal"
+    }
+  },
+  "2026-12-29_Everton_vs_Man City": {
+    "home": "Everton",
+    "away": "Man City",
+    "kickoff_utc": "2026-12-29T20:15:00+00:00",
     "weather": null,
     "team_news": {
       "adj_pct": 0.0,
