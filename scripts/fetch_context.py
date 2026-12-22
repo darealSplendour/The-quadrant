@@ -6,7 +6,7 @@ from datetime import datetime, timezone, timedelta
 
 # 1. Open-matchday fixture feed (replace with your exact league CSV URLs)
 FIXTURE_URLS = {
-    "premier-league": "https://raw.githubusercontent.com/oladeeayo/open-matchday/main/data/premier-league/fixtures.csv",
+        "premier-league": "https://raw.githubusercontent.com/oladeeayo/open-matchday/master/data/ENG_1_premier-league/fixtures_2627.csv",
     # Add other leagues here as needed
 }
 
