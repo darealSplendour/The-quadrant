@@ -1051,14 +1051,17 @@
     els.matchupHeadline.textContent = `${forecast.homeName} vs. ${forecast.awayName}`;
 
     if (forecast.mode === "manual") {
-      els.matchupSubline.textContent = "Custom team & league averages";
-    } else {
-      const splitTxt = state.settings.split === "venue" ? "home/away split" : "all games";
-      const sampleTxt = `${forecast.homeName} (${forecast.nH}) · ${forecast.awayName} (${forecast.nA}) · ${splitTxt}`;
-      els.matchupSubline.textContent = forecast.kickoffLabel
-        ? `${forecast.kickoffLabel} · ${sampleTxt}`
-        : sampleTxt;
-    }
+  els.matchupSubline.textContent = "Custom team & league averages";
+} else {
+  const isVenue = state.settings.split === "venue";
+  const splitTxt = isVenue ? "home/away split" : "all games";
+  const homeLabel = isVenue ? "home games" : "games";
+  const awayLabel = isVenue ? "away games" : "games";
+  const sampleTxt = `${forecast.homeName} (${forecast.nH} ${homeLabel}) · ${forecast.awayName} (${forecast.nA} ${awayLabel}) · ${splitTxt}`;
+  els.matchupSubline.textContent = forecast.kickoffLabel
+    ? `${forecast.kickoffLabel} · ${sampleTxt}`
+    : sampleTxt;
+}
 
     els.earlySampleBanner.hidden = !forecast.isEarlySample;
 
