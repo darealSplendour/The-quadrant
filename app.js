@@ -1790,20 +1790,29 @@
   }
 
   function populateTeamsAndFixtures(bundle) {
-    // Upcoming fixtures dropdown
-    els.fixtureSelect.innerHTML = "";
-    const defaultOpt = document.createElement("option");
-    defaultOpt.value = "";
-    defaultOpt.textContent =
-      bundle.fixtures.length > 0 ? "Pick an upcoming fixture (optional)" : "No upcoming fixtures listed";
-    els.fixtureSelect.appendChild(defaultOpt);
+  // Upcoming fixtures dropdown (hide games that already kicked off >2h ago)
+  const now = Date.now();
+  const upcoming = bundle.fixtures.filter((fx) => {
+    const dt = fx.ts || fx.kickoffMs || fx.dateTs || 0;
+    if (!dt) return true; // keep if no timestamp is attached
+    return dt >= now - 2 * 60 * 60 * 1000;
+  });
 
-    bundle.fixtures.forEach((fx) => {
-      const opt = document.createElement("option");
-      opt.value = fx.key;
-      opt.textContent = fx.localLabel ? `${fx.home} vs ${fx.away} (${fx.localLabel})` : `${fx.home} vs ${fx.away}`;
-      els.fixtureSelect.appendChild(opt);
-    });
+  els.fixtureSelect.innerHTML = "";
+  const defaultOpt = document.createElement("option");
+  defaultOpt.value = "";
+  defaultOpt.textContent =
+    upcoming.length > 0 ? "Pick an upcoming fixture..." : "No upcoming fixtures";
+  els.fixtureSelect.appendChild(defaultOpt);
+
+  upcoming.forEach((fx) => {
+    const opt = document.createElement("option");
+    opt.value = fx.key;
+    opt.textContent = fx.localLabel
+      ? `${fx.home} vs ${fx.away} (${fx.localLabel})`
+      : `${fx.home} vs ${fx.away}`;
+    els.fixtureSelect.appendChild(opt);
+  });
 
     // Home & Away team dropdowns
     els.homeSelect.innerHTML = "";
@@ -1821,8 +1830,8 @@
     });
 
     // Smart initial pairing: first upcoming fixture if available, otherwise top two distinct teams
-    if (bundle.fixtures.length > 0) {
-      const first = bundle.fixtures[0];
+    if (upcoming.length > 0) {
+  const first = upcoming[0];
       state.selectedFixtureKey = first.key;
       state.homeTeam = first.home;
       state.awayTeam = first.away;
