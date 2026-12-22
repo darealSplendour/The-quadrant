@@ -1791,11 +1791,32 @@
 
   function populateTeamsAndFixtures(bundle) {
   // Upcoming fixtures dropdown (hide games that already kicked off >2h ago)
-  const now = Date.now();
+    const now = Date.now();
   const upcoming = bundle.fixtures.filter((fx) => {
-    const dt = fx.ts || fx.kickoffMs || fx.dateTs || 0;
-    if (!dt) return true; // keep if no timestamp is attached
-    return dt >= now - 2 * 60 * 60 * 1000;
+    if (!fx.date) return true;
+    let isoDate = fx.date.trim();
+    const dmy = isoDate.match(/^(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{4})$/);
+    if (dmy) {
+      isoDate = `${dmy[3]}-${dmy[2].padStart(2, "0")}-${dmy[1].padStart(2, "0")}`;
+    } else {
+      const ymd = isoDate.match(/^(\d{4})[\/\-](\d{1,2})[\/\-](\d{1,2})$/);
+      if (ymd) {
+        isoDate = `${ymd[1]}-${ymd[2].padStart(2, "0")}-${ymd[3].padStart(2, "0")}`;
+      }
+    }
+    const tClean = (fx.time || "").trim();
+    let dtMs;
+    if (tClean && /^\d{1,2}:\d{2}(:\d{2})?$/.test(tClean)) {
+      const parts = tClean.split(":");
+      const hh = parts[0].padStart(2, "0");
+      const mm = parts[1].padStart(2, "0");
+      const ss = parts[2] ? parts[2].padStart(2, "0") : "00";
+      dtMs = Date.parse(`${isoDate}T${hh}:${mm}:${ss}+01:00`);
+    } else {
+      dtMs = Date.parse(`${isoDate}T23:59:59+01:00`);
+    }
+    if (!Number.isFinite(dtMs)) return true;
+    return dtMs >= now - 2 * 60 * 60 * 1000;
   });
 
   els.fixtureSelect.innerHTML = "";
