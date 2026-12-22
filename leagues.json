@@ -1,0 +1,43 @@
+{
+  "primaryBaseUrl": "https://cdn.jsdelivr.net/gh/oladeeayo/open-matchday@master/data",
+  "fallbackBaseUrl": "https://raw.githubusercontent.com/oladeeayo/open-matchday/master/data",
+  "resultsFile": "results_2627.csv",
+  "fixturesFile": "fixtures_2627.csv",
+  "leagues": [
+    {
+      "id": "eng-premier-league",
+      "name": "Premier League",
+      "country": "England",
+      "folder": "ENG_1_premier-league",
+      "enabled": true
+    },
+    {
+      "id": "esp-la-liga",
+      "name": "La Liga",
+      "country": "Spain",
+      "folder": "ESP_1_la-liga",
+      "enabled": true
+    },
+    {
+      "id": "ger-bundesliga",
+      "name": "Bundesliga",
+      "country": "Germany",
+      "folder": "GER_1_bundesliga",
+      "enabled": true
+    },
+    {
+      "id": "ita-serie-a",
+      "name": "Serie A",
+      "country": "Italy",
+      "folder": "ITA_1_serie-a",
+      "enabled": true
+    },
+    {
+      "id": "fra-ligue-1",
+      "name": "Ligue 1",
+      "country": "France",
+      "folder": "FRA_1_ligue-1",
+      "enabled": true
+    }
+  ]
+}
