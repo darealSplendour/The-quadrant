@@ -6,7 +6,7 @@
   const STORAGE_SAVED_KEY = "theQuadrant_saved_v1";
 
   const MARKET_LINES = {
-    total: [7.5, 8.5, 9.5, 10.5, 11.5],
+        total: [6.5, 7.5, 8.5, 9.5, 10.5, 11.5, 12.5, 13.5],
     home: [3.5, 4.5, 5.5, 6.5, 7.5],
     away: [2.5, 3.5, 4.5, 5.5, 6.5],
   };
