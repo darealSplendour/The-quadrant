@@ -66,7 +66,7 @@ def fetch_weather(lat, lon, kickoff_iso):
 
 def main():
     now_utc = datetime.now(timezone.utc)
-        window_end = now_utc + timedelta(days=7)  # Check games kicking off in the next 7 days
+    window_end = now_utc + timedelta(days=7)  # Check games kicking off in the next 7 days
 
     # Load existing context.json so we don't overwrite manual team_news entries
     try:
