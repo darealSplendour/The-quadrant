@@ -1362,13 +1362,28 @@
     });
     svg.appendChild(highlightRect);
 
-    const showTipForBar = (t) => {
+        const showTipForBar = (t) => {
       const p = pmfModel.probs[t];
       const pSimple = t < pmfSimple.probs.length ? pmfSimple.probs[t] : 0;
-      const sideLabel = t <= floorLine ? `Under ${activeLine}` : `Over ${activeLine}`;
-      let html = `<strong>${t} corners</strong> (${sideLabel})<br>Our chance: ${(p * 100).toFixed(1)}%`;
+      const isUnder = t <= floorLine;
+      const sideLabel = isUnder ? `Under ${activeLine}` : `Over ${activeLine}`;
+
+      let cumProb = 0;
+      for (let i = 0; i < pmfModel.probs.length; i++) {
+        if (isUnder ? i <= floorLine : i > floorLine) {
+          cumProb += pmfModel.probs[i];
+        }
+      }
+
+      let html = `<strong>${t} corners</strong> (${sideLabel})<br>${sideLabel}: <strong>${(cumProb * 100).toFixed(1)}%</strong><br>Exact ${t}: ${(p * 100).toFixed(1)}%`;
       if (state.settings.showSimpleComparison) {
-        html += `<br>Simple baseline: ${(pSimple * 100).toFixed(1)}%`;
+        let cumSimple = 0;
+        for (let i = 0; i < pmfSimple.probs.length; i++) {
+          if (isUnder ? i <= floorLine : i > floorLine) {
+            cumSimple += pmfSimple.probs[i];
+          }
+        }
+        html += `<br>Simple ${sideLabel}: ${(cumSimple * 100).toFixed(1)}%`;
       }
       els.chartTooltip.innerHTML = html;
       els.chartTooltip.hidden = false;
