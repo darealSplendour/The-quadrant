@@ -1061,6 +1061,9 @@
   els.matchupSubline.textContent = forecast.kickoffLabel
     ? `${forecast.kickoffLabel} · ${sampleTxt}`
     : sampleTxt;
+       if (forecast.contextNote) {
+        els.matchupSubline.textContent += ` · ${forecast.contextNote}`;
+      }
 }
 
     els.earlySampleBanner.hidden = !forecast.isEarlySample;
