@@ -2,6 +2,46 @@
   "use strict";
 
   const CONFIG_PATH = "./leagues.json";
+    const CONTEXT_PATH = "./context.json";
+  let matchContext = {};
+
+  async function loadMatchContext() {
+    try {
+      const res = await fetch(`${CONTEXT_PATH}?t=${Date.now()}`, { cache: "no-cache" });
+      if (res.ok) matchContext = await res.json();
+    } catch (err) {
+      console.warn("Could not load context.json:", err);
+    }
+  }
+
+  function getMatchContextAdjustment(dateStr, homeTeam, awayTeam) {
+    const key = `${dateStr}_${homeTeam}_vs_${awayTeam}`;
+    const entry = matchContext[key];
+    if (!entry) {
+      return { multiplier: 1, note: "Adjusted for: Opponent strength · Recency" };
+    }
+
+    let totalPct = 0;
+    const badges = [];
+    if (entry.weather?.adj_pct) {
+      totalPct += entry.weather.adj_pct;
+      badges.push(`Weather (${entry.weather.note})`);
+    }
+    if (entry.team_news?.adj_pct) {
+      totalPct += entry.team_news.adj_pct;
+      badges.push(`Team News (${entry.team_news.note})`);
+    }
+    if (entry.game_script?.adj_pct) {
+      totalPct += entry.game_script.adj_pct;
+      badges.push(`Game Script (${entry.game_script.note})`);
+    }
+
+    const note = badges.length
+      ? `Adjusted for: ${badges.join(" · ")}`
+      : "Adjusted for: Weather (Clear) · Opponent strength";
+
+    return { multiplier: 1 + totalPct, note };
+  }
   const STORAGE_SETTINGS_KEY = "theQuadrant_settings_v1";
   const STORAGE_SAVED_KEY = "theQuadrant_saved_v1";
 
@@ -2182,6 +2222,7 @@ contextNote: ctx.note,
   async function init() {
     setupEventListeners();
     syncControlUI();
+    await loadMatchContext();
 
     try {
       const res = await fetch(CONFIG_PATH, { cache: "no-cache" });
