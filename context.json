@@ -1,1 +1,154 @@
-{}
+{
+  "2026-12-26_Aston Villa_vs_Leeds": {
+    "home": "Aston Villa",
+    "away": "Leeds",
+    "kickoff_utc": "2026-12-26T12:30:00+00:00",
+    "weather": {
+      "temp_c": 9.8,
+      "precip_mm": 1.1,
+      "wind_kmh": 18.4,
+      "adj_pct": -0.02,
+      "note": "Light rain or breezy (-2%)"
+    },
+    "team_news": {
+      "adj_pct": 0.0,
+      "note": "No update yet"
+    },
+    "game_script": {
+      "adj_pct": 0.0,
+      "note": "Normal"
+    }
+  },
+  "2026-12-26_Everton_vs_Sunderland": {
+    "home": "Everton",
+    "away": "Sunderland",
+    "kickoff_utc": "2026-12-26T15:00:00+00:00",
+    "weather": null,
+    "team_news": {
+      "adj_pct": 0.0,
+      "note": "No update yet"
+    },
+    "game_script": {
+      "adj_pct": 0.0,
+      "note": "Normal"
+    }
+  },
+  "2026-12-26_Fulham_vs_Brighton": {
+    "home": "Fulham",
+    "away": "Brighton",
+    "kickoff_utc": "2026-12-26T15:00:00+00:00",
+    "weather": null,
+    "team_news": {
+      "adj_pct": 0.0,
+      "note": "No update yet"
+    },
+    "game_script": {
+      "adj_pct": 0.0,
+      "note": "Normal"
+    }
+  },
+  "2026-12-26_Ipswich_vs_Brentford": {
+    "home": "Ipswich",
+    "away": "Brentford",
+    "kickoff_utc": "2026-12-26T15:00:00+00:00",
+    "weather": null,
+    "team_news": {
+      "adj_pct": 0.0,
+      "note": "No update yet"
+    },
+    "game_script": {
+      "adj_pct": 0.0,
+      "note": "Normal"
+    }
+  },
+  "2026-12-26_Spurs_vs_Bournemouth": {
+    "home": "Spurs",
+    "away": "Bournemouth",
+    "kickoff_utc": "2026-12-26T15:00:00+00:00",
+    "weather": null,
+    "team_news": {
+      "adj_pct": 0.0,
+      "note": "No update yet"
+    },
+    "game_script": {
+      "adj_pct": 0.0,
+      "note": "Normal"
+    }
+  },
+  "2026-12-26_Hull_vs_Liverpool": {
+    "home": "Hull",
+    "away": "Liverpool",
+    "kickoff_utc": "2026-12-26T17:30:00+00:00",
+    "weather": {
+      "temp_c": 6.6,
+      "precip_mm": 0.0,
+      "wind_kmh": 17.6,
+      "adj_pct": 0.0,
+      "note": "Clear / calm"
+    },
+    "team_news": {
+      "adj_pct": 0.0,
+      "note": "No update yet"
+    },
+    "game_script": {
+      "adj_pct": 0.0,
+      "note": "Normal"
+    }
+  },
+  "2026-12-26_Newcastle_vs_Man City": {
+    "home": "Newcastle",
+    "away": "Man City",
+    "kickoff_utc": "2026-12-26T20:00:00+00:00",
+    "weather": null,
+    "team_news": {
+      "adj_pct": 0.0,
+      "note": "No update yet"
+    },
+    "game_script": {
+      "adj_pct": 0.0,
+      "note": "Normal"
+    }
+  },
+  "2026-12-27_Coventry_vs_Chelsea": {
+    "home": "Coventry",
+    "away": "Chelsea",
+    "kickoff_utc": "2026-12-27T14:00:00+00:00",
+    "weather": null,
+    "team_news": {
+      "adj_pct": 0.0,
+      "note": "No update yet"
+    },
+    "game_script": {
+      "adj_pct": 0.0,
+      "note": "Normal"
+    }
+  },
+  "2026-12-27_Man Utd_vs_Nott'm Forest": {
+    "home": "Man Utd",
+    "away": "Nott'm Forest",
+    "kickoff_utc": "2026-12-27T16:30:00+00:00",
+    "weather": null,
+    "team_news": {
+      "adj_pct": 0.0,
+      "note": "No update yet"
+    },
+    "game_script": {
+      "adj_pct": 0.0,
+      "note": "Normal"
+    }
+  },
+  "2026-12-27_Crystal Palace_vs_Arsenal": {
+    "home": "Crystal Palace",
+    "away": "Arsenal",
+    "kickoff_utc": "2026-12-27T19:00:00+00:00",
+    "weather": null,
+    "team_news": {
+      "adj_pct": 0.0,
+      "note": "No update yet"
+    },
+    "game_script": {
+      "adj_pct": 0.0,
+      "note": "Normal"
+    }
+  }
+}
