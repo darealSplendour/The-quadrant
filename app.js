@@ -989,13 +989,18 @@
     }
 
     let kickoffLabel = "";
+    let fx = null;
     if (state.selectedFixtureKey) {
-      const fx = bundle.fixtures.find((f) => f.key === state.selectedFixtureKey);
+      fx = bundle.fixtures.find((f) => f.key === state.selectedFixtureKey);
       if (fx && fx.home === state.homeTeam && fx.away === state.awayTeam) {
         kickoffLabel = fx.localLabel;
       }
     }
-
+    const fxDate = fx ? (fx.date || "") : "";
+    const ctx = getMatchContextAdjustment(fxDate, state.homeTeam, state.awayTeam);
+    const adjMuH = muPair.muH * ctx.multiplier;
+    const adjMuA = muPair.muA * ctx.multiplier;
+    const adjMuT = muPair.muT * ctx.multiplier;
     return {
       mode: "live",
       leagueId: bundle.league.id,
@@ -1007,9 +1012,10 @@
       nA: awayProfile.n,
       nRes: disp.nRes,
       completedMatchesCount: bundle.results.length,
-      muH: muPair.muH,
-      muA: muPair.muA,
-      muT: muPair.muT,
+      muH: adjMuH,
+      muA: adjMuA,
+      muT: adjMuT,
+contextNote: ctx.note,
       seasonDefaults,
       activeAlphas,
       byHalf,
