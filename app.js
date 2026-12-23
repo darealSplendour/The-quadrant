@@ -1078,7 +1078,10 @@ contextNote: ctx.note,
       els.splitHomeVal.textContent = "—";
       els.splitAwayVal.textContent = "—";
       els.takeawaySentence.textContent = "";
-      els.byHalfCard.hidden = true;
+      els.byHalfCard.hidden = true; 
+      const qpCard = document.getElementById('quadrant-pick-card');
+      if (qpCard) qpCard.hidden = true;
+
       renderSavedMatchups();
       return;
     }
@@ -1222,6 +1225,17 @@ contextNote: ctx.note,
     els.legendLineUnder.textContent = String(activeLine);
     els.legendLineOver.textContent = String(activeLine);
     els.legendSimpleItem.hidden = !state.settings.showSimpleComparison;
+  if (meta.market === "total" && pmfModel && Array.isArray(pmfModel.probs)) {
+    const linesArray = [7.5, 8.5, 9.5, 10.5, 11.5, 12.5].map((line) => {
+      let pUnder = 0;
+      for (let k = 0; k <= Math.floor(line) && k < pmfModel.probs.length; k++) {
+        pUnder += pmfModel.probs[k];
+      }
+      pUnder = Math.max(0, Math.min(1, pUnder));
+      return { line, pUnder, pOver: 1 - pUnder };
+    });
+    updateQuadrantPick(linesArray);
+  }
 
     renderChart(pmfModel, pmfSimple, activeLine, meta);
     renderLinesTable(forecast, pmfModel, pmfSimple, activeLine, meta);
