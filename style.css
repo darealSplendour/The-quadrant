@@ -1293,3 +1293,147 @@ input[type="range"] {
     grid-template-columns: 1.1fr 1.4fr 1fr 1fr;
   }
 }
+/* === Quick Guide Help Button === */
+.guide-help-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  border: 1px solid rgba(0, 0, 0, 0.2);
+  background: transparent;
+  color: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+  margin-left: 8px;
+  vertical-align: middle;
+  transition: background 0.15s ease, color 0.15s ease;
+}
+
+.guide-help-btn:hover {
+  background: #14532d;
+  color: #ffffff;
+  border-color: #14532d;
+}
+
+/* === The Quadrant Pick Card === */
+.quadrant-pick-card {
+  margin-top: 16px;
+  padding: 14px 18px;
+  border-radius: 10px;
+  background: #f0fdf4;
+  border: 1px solid #bbf7d0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.quadrant-pick-label {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  color: #166534;
+  text-transform: uppercase;
+}
+
+.quadrant-pick-main {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 10px;
+}
+
+.quadrant-pick-main strong {
+  font-size: 1.05rem;
+  color: #052e16;
+}
+
+.quadrant-pick-main span {
+  font-size: 0.9rem;
+  color: #166534;
+}
+
+/* === Quick Guide Modal === */
+.guide-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.5);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  z-index: 1000;
+}
+
+.guide-modal-backdrop[hidden] {
+  display: none;
+}
+
+.guide-modal {
+  position: relative;
+  width: 100%;
+  max-width: 440px;
+  background: #ffffff;
+  color: #111827;
+  border-radius: 12px;
+  padding: 24px 24px 20px;
+  box-shadow: 0 20px 40px rgba(0, 0, 0, 0.2);
+}
+
+.guide-close-btn {
+  position: absolute;
+  top: 12px;
+  right: 14px;
+  border: none;
+  background: transparent;
+  font-size: 24px;
+  line-height: 1;
+  color: #6b7280;
+  cursor: pointer;
+}
+
+.guide-kicker {
+  margin: 0 0 4px;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  color: #166534;
+}
+
+.guide-modal h2 {
+  margin: 0 0 14px;
+  font-size: 1.35rem;
+}
+
+.guide-steps {
+  margin: 0 0 20px;
+  padding-left: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  font-size: 0.93rem;
+  line-height: 1.45;
+  color: #374151;
+}
+
+.guide-primary-btn {
+  width: 100%;
+  padding: 10px 16px;
+  border: none;
+  border-radius: 8px;
+  background: #14532d;
+  color: #ffffff;
+  font-size: 0.95rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.guide-primary-btn:hover {
+  background: #166534;
+}
+
+
