@@ -2241,3 +2241,93 @@ contextNote: ctx.note,
 
   document.addEventListener("DOMContentLoaded", init);
 })();
+
+// === Quick Guide Modal ===
+(function initGuideModal() {
+  const modal = document.getElementById('guide-modal');
+  const openBtn = document.getElementById('open-guide-btn');
+  const closeBtn = document.getElementById('close-guide-btn');
+  const gotItBtn = document.getElementById('guide-got-it-btn');
+  const STORAGE_KEY = 'quadrant_seen_guide';
+
+  if (!modal) return;
+
+  function openGuide() {
+    modal.hidden = false;
+  }
+
+  function closeGuide() {
+    modal.hidden = true;
+    try {
+      localStorage.setItem(STORAGE_KEY, 'true');
+    } catch (e) {}
+  }
+
+  if (openBtn) openBtn.addEventListener('click', openGuide);
+  if (closeBtn) closeBtn.addEventListener('click', closeGuide);
+  if (gotItBtn) gotItBtn.addEventListener('click', closeGuide);
+
+  modal.addEventListener('click', (e) => {
+    if (e.target === modal) closeGuide();
+  });
+
+  // Show once automatically for first-time visitors
+  try {
+    if (!localStorage.getItem(STORAGE_KEY)) {
+      openGuide();
+    }
+  } catch (e) {}
+})();
+
+// === The Quadrant Pick (7.5–12.5 playable lines, 70%+ confidence) ===
+function updateQuadrantPick(lines) {
+  const card = document.getElementById('quadrant-pick-card');
+  const lineEl = document.getElementById('quadrant-pick-line');
+  const metaEl = document.getElementById('quadrant-pick-meta');
+  if (!card || !lineEl || !metaEl || !Array.isArray(lines) || !lines.length) {
+    if (card) card.hidden = true;
+    return;
+  }
+
+  // Keep only playable lines between 7.5 and 12.5
+  const playable = lines.filter((row) => row.line >= 7.5 && row.line <= 12.5);
+  if (!playable.length) {
+    card.hidden = true;
+    return;
+  }
+
+  // Build candidate list (both Over and Under for each line)
+  const candidates = [];
+  playable.forEach((row) => {
+    if (typeof row.pOver === 'number') {
+      candidates.push({
+        label: `Over ${row.line} Corners`,
+        prob: row.pOver,
+        fair: row.pOver > 0 ? 1 / row.pOver : null,
+      });
+    }
+    if (typeof row.pUnder === 'number') {
+      candidates.push({
+        label: `Under ${row.line} Corners`,
+        prob: row.pUnder,
+        fair: row.pUnder > 0 ? 1 / row.pUnder : null,
+      });
+    }
+  });
+
+  // Sort highest probability first
+  candidates.sort((a, b) => b.prob - a.prob);
+  const top = candidates[0];
+  if (!top) {
+    card.hidden = true;
+    return;
+  }
+
+  const isStrong = top.prob >= 0.7;
+  const pct = (top.prob * 100).toFixed(1);
+  const fairText = top.fair ? ` · Fair Price ${top.fair.toFixed(2)}` : '';
+
+  lineEl.textContent = isStrong ? top.label : `Lean: ${top.label}`;
+  metaEl.textContent = `${pct}% chance${fairText}`;
+  card.hidden = false;
+}
