@@ -4,9 +4,9 @@
     "away": "Leeds",
     "kickoff_utc": "2026-12-26T12:30:00+00:00",
     "weather": {
-      "temp_c": 11.4,
+      "temp_c": 11.2,
       "precip_mm": 0.0,
-      "wind_kmh": 28.4,
+      "wind_kmh": 26.1,
       "adj_pct": -0.02,
       "note": "Light rain or breezy (-2%)"
     },
@@ -80,8 +80,8 @@
     "away": "Liverpool",
     "kickoff_utc": "2026-12-26T17:30:00+00:00",
     "weather": {
-      "temp_c": 6.8,
-      "precip_mm": 0.8,
+      "temp_c": 9.2,
+      "precip_mm": 1.0,
       "wind_kmh": 19.1,
       "adj_pct": -0.02,
       "note": "Light rain or breezy (-2%)"
@@ -156,9 +156,9 @@
     "away": "Leeds",
     "kickoff_utc": "2026-12-29T19:30:00+00:00",
     "weather": {
-      "temp_c": 8.3,
+      "temp_c": 7.0,
       "precip_mm": 0.0,
-      "wind_kmh": 16.2,
+      "wind_kmh": 17.6,
       "adj_pct": 0.0,
       "note": "Clear / calm"
     },
@@ -274,9 +274,9 @@
     "away": "Liverpool",
     "kickoff_utc": "2026-12-30T20:15:00+00:00",
     "weather": {
-      "temp_c": 2.5,
+      "temp_c": 4.7,
       "precip_mm": 0.0,
-      "wind_kmh": 10.5,
+      "wind_kmh": 18.4,
       "adj_pct": 0.0,
       "note": "Clear / calm"
     },
