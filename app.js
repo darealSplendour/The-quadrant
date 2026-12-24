@@ -2,123 +2,332 @@
   "use strict";
 
   const CONFIG_PATH = "./leagues.json";
-    const CONTEXT_PATH = "./context.json";
-  let matchContext = {};
+  const CONTEXT_PATH = "./context.json";
 
-  async function loadMatchContext() {
-    try {
-      const res = await fetch(`${CONTEXT_PATH}?t=${Date.now()}`, { cache: "no-cache" });
-      if (res.ok) matchContext = await res.json();
-    } catch (err) {
-      console.warn("Could not load context.json:", err);
-    }
-  }
-
-  function getMatchContextAdjustment(dateStr, homeTeam, awayTeam) {
-    const key = `${dateStr}_${homeTeam}_vs_${awayTeam}`;
-    const entry = matchContext[key];
-    if (!entry) {
-      return { multiplier: 1, note: "Adjusted for: Opponent strength · Recency" };
-    }
-
-    let totalPct = 0;
-    const badges = [];
-    if (entry.weather?.adj_pct) {
-      totalPct += entry.weather.adj_pct;
-      badges.push(`Weather (${entry.weather.note})`);
-    }
-    if (entry.team_news?.adj_pct) {
-      totalPct += entry.team_news.adj_pct;
-      badges.push(`Team News (${entry.team_news.note})`);
-    }
-    if (entry.game_script?.adj_pct) {
-      totalPct += entry.game_script.adj_pct;
-      badges.push(`Game Script (${entry.game_script.note})`);
-    }
-
-    const note = badges.length
-      ? `Adjusted for: ${badges.join(" · ")}`
-      : "Adjusted for: Weather (Clear) · Opponent strength";
-
-    return { multiplier: 1 + totalPct, note };
-  }
-  const STORAGE_SETTINGS_KEY = "theQuadrant_settings_v1";
+  const STORAGE_SETTINGS_KEY = "theQuadrant_settings_v2";
+  const STORAGE_LEGACY_SETTINGS_KEY = "theQuadrant_settings_v1";
   const STORAGE_SAVED_KEY = "theQuadrant_saved_v1";
+  const STORAGE_BUBBLE_POS_KEY = "theQuadrant_bubble_pos_v1";
+  const STORAGE_GUIDE_KEY = "quadrant_seen_guide";
 
-  const MARKET_LINES = {
+  const DRAG_THRESHOLD_PX = 7;
+  const BUBBLE_MARGIN_PX = 12;
+
+  const STAT_MARKET_ORDER = ["corners", "goals", "shots", "fouls", "cards"];
+
+  const STAT_MARKETS = {
+    corners: {
+      id: "corners",
+      label: "Corners",
+      unit: "corners",
+      unitSingular: "corner",
+      lines: {
         total: [6.5, 7.5, 8.5, 9.5, 10.5, 11.5, 12.5, 13.5],
-    home: [3.5, 4.5, 5.5, 6.5, 7.5],
-    away: [2.5, 3.5, 4.5, 5.5, 6.5],
+        home: [3.5, 4.5, 5.5, 6.5, 7.5, 8.5],
+        away: [2.5, 3.5, 4.5, 5.5, 6.5, 7.5],
+      },
+      playableTotal: [7.5, 8.5, 9.5, 10.5, 11.5, 12.5],
+      defaultLine: { total: 9.5, home: 5.5, away: 4.5 },
+      minMaxT: { total: 30, home: 18, away: 18 },
+      manualDefaults: {
+        homeWon: 5.8,
+        homeConc: 4.2,
+        awayWon: 4.6,
+        awayConc: 5.4,
+        lgHome: 5.4,
+        lgAway: 4.5,
+      },
+      defaultAlpha: 0.03,
+      tempoHigh: 10.5,
+      tempoLow: 8.5,
+      leanDiffStrong: 1.8,
+      leanDiffMild: 0.7,
+      weatherEligible: true,
+      colCandidates: {
+        home: ["home_corners", "hc", "homecorners"],
+        away: ["away_corners", "ac", "awaycorners"],
+        h1h: ["home_1h_corners", "home_corners_1h", "h_1h_corners", "ht_home_corners", "home_ht_corners", "hc1h"],
+        a1h: ["away_1h_corners", "away_corners_1h", "a_1h_corners", "ht_away_corners", "away_ht_corners", "ac1h"],
+        h2h: ["home_2h_corners", "home_corners_2h", "h_2h_corners", "2h_home_corners", "hc2h"],
+        a2h: ["away_2h_corners", "away_corners_2h", "a_2h_corners", "2h_away_corners", "ac2h"],
+      },
+      manualLabels: {
+        homeWon: "Home Corners Won (avg)",
+        homeConc: "Home Corners Conceded (avg)",
+        awayWon: "Away Corners Won (avg)",
+        awayConc: "Away Corners Conceded (avg)",
+        lgHome: "League Avg Home Corners",
+        lgAway: "League Avg Away Corners",
+      },
+    },
+    goals: {
+      id: "goals",
+      label: "Goals",
+      unit: "goals",
+      unitSingular: "goal",
+      lines: {
+        total: [0.5, 1.5, 2.5, 3.5, 4.5, 5.5],
+        home: [0.5, 1.5, 2.5, 3.5],
+        away: [0.5, 1.5, 2.5, 3.5],
+      },
+      playableTotal: [1.5, 2.5, 3.5, 4.5],
+      defaultLine: { total: 2.5, home: 1.5, away: 1.5 },
+      minMaxT: { total: 12, home: 9, away: 9 },
+      manualDefaults: {
+        homeWon: 1.6,
+        homeConc: 1.2,
+        awayWon: 1.3,
+        awayConc: 1.5,
+        lgHome: 1.5,
+        lgAway: 1.2,
+      },
+      defaultAlpha: 0.0,
+      tempoHigh: 3.1,
+      tempoLow: 2.2,
+      leanDiffStrong: 0.8,
+      leanDiffMild: 0.3,
+      weatherEligible: false,
+      colCandidates: {
+        home: ["home_goals", "fthg", "hg", "homegoals", "home_score"],
+        away: ["away_goals", "ftag", "ag", "awaygoals", "away_score"],
+        h1h: ["home_ht_goals", "hthg", "home_1h_goals", "ht_home_goals", "h_ht_goals"],
+        a1h: ["away_ht_goals", "htag", "away_1h_goals", "ht_away_goals", "a_ht_goals"],
+        h2h: ["home_2h_goals", "2h_home_goals"],
+        a2h: ["away_2h_goals", "2h_away_goals"],
+      },
+      manualLabels: {
+        homeWon: "Home Goals Scored (avg)",
+        homeConc: "Home Goals Conceded (avg)",
+        awayWon: "Away Goals Scored (avg)",
+        awayConc: "Away Goals Conceded (avg)",
+        lgHome: "League Avg Home Goals",
+        lgAway: "League Avg Away Goals",
+      },
+    },
+    shots: {
+      id: "shots",
+      label: "Shots",
+      unit: "shots",
+      unitSingular: "shot",
+      lines: {
+        total: [16.5, 18.5, 20.5, 22.5, 24.5, 26.5, 28.5, 30.5, 32.5],
+        home: [8.5, 10.5, 12.5, 14.5, 16.5, 18.5],
+        away: [6.5, 8.5, 10.5, 12.5, 14.5, 16.5],
+      },
+      playableTotal: [18.5, 20.5, 22.5, 24.5, 26.5, 28.5, 30.5],
+      defaultLine: { total: 24.5, home: 12.5, away: 10.5 },
+      minMaxT: { total: 48, home: 30, away: 30 },
+      manualDefaults: {
+        homeWon: 14.2,
+        homeConc: 11.4,
+        awayWon: 11.2,
+        awayConc: 13.8,
+        lgHome: 13.5,
+        lgAway: 11.1,
+      },
+      defaultAlpha: 0.04,
+      tempoHigh: 26.5,
+      tempoLow: 21.5,
+      leanDiffStrong: 4.0,
+      leanDiffMild: 1.5,
+      weatherEligible: false,
+      colCandidates: {
+        home: ["home_shots", "hs", "homeshots"],
+        away: ["away_shots", "as", "awayshots"],
+      },
+      manualLabels: {
+        homeWon: "Home Shots Taken (avg)",
+        homeConc: "Home Shots Allowed (avg)",
+        awayWon: "Away Shots Taken (avg)",
+        awayConc: "Away Shots Allowed (avg)",
+        lgHome: "League Avg Home Shots",
+        lgAway: "League Avg Away Shots",
+      },
+    },
+    fouls: {
+      id: "fouls",
+      label: "Fouls",
+      unit: "fouls",
+      unitSingular: "foul",
+      lines: {
+        total: [16.5, 18.5, 20.5, 22.5, 24.5, 26.5, 28.5, 30.5],
+        home: [7.5, 9.5, 11.5, 13.5, 15.5],
+        away: [7.5, 9.5, 11.5, 13.5, 15.5],
+      },
+      playableTotal: [18.5, 20.5, 22.5, 24.5, 26.5, 28.5],
+      defaultLine: { total: 22.5, home: 11.5, away: 11.5 },
+      minMaxT: { total: 46, home: 28, away: 28 },
+      manualDefaults: {
+        homeWon: 10.8,
+        homeConc: 11.2,
+        awayWon: 11.4,
+        awayConc: 10.6,
+        lgHome: 10.9,
+        lgAway: 11.1,
+      },
+      defaultAlpha: 0.03,
+      tempoHigh: 24.5,
+      tempoLow: 19.5,
+      leanDiffStrong: 2.8,
+      leanDiffMild: 1.0,
+      weatherEligible: false,
+      colCandidates: {
+        home: ["home_fouls", "hf", "homefouls"],
+        away: ["away_fouls", "af", "awayfouls"],
+      },
+      manualLabels: {
+        homeWon: "Home Fouls Committed (avg)",
+        homeConc: "Home Fouls Drawn (avg)",
+        awayWon: "Away Fouls Committed (avg)",
+        awayConc: "Away Fouls Drawn (avg)",
+        lgHome: "League Avg Home Fouls",
+        lgAway: "League Avg Away Fouls",
+      },
+    },
+    cards: {
+      id: "cards",
+      label: "Cards",
+      unit: "cards",
+      unitSingular: "card",
+      lines: {
+        total: [1.5, 2.5, 3.5, 4.5, 5.5, 6.5, 7.5],
+        home: [0.5, 1.5, 2.5, 3.5, 4.5],
+        away: [0.5, 1.5, 2.5, 3.5, 4.5],
+      },
+      playableTotal: [2.5, 3.5, 4.5, 5.5],
+      defaultLine: { total: 3.5, home: 1.5, away: 2.5 },
+      minMaxT: { total: 18, home: 12, away: 12 },
+      manualDefaults: {
+        homeWon: 2.0,
+        homeConc: 1.9,
+        awayWon: 2.1,
+        awayConc: 1.8,
+        lgHome: 1.9,
+        lgAway: 2.1,
+      },
+      defaultAlpha: 0.04,
+      tempoHigh: 4.5,
+      tempoLow: 3.2,
+      leanDiffStrong: 0.9,
+      leanDiffMild: 0.35,
+      weatherEligible: false,
+      colCandidates: {
+        hy: ["home_yellow", "hy", "home_yellow_cards", "homeyellow"],
+        ay: ["away_yellow", "ay", "away_yellow_cards", "awayyellow"],
+        hr: ["home_red", "hr", "home_red_cards", "homered"],
+        ar: ["away_red", "ar", "away_red_cards", "awayred"],
+      },
+      manualLabels: {
+        homeWon: "Home Cards Received (avg)",
+        homeConc: "Home Cards Drawn (avg)",
+        awayWon: "Away Cards Received (avg)",
+        awayConc: "Away Cards Drawn (avg)",
+        lgHome: "League Avg Home Cards",
+        lgAway: "League Avg Away Cards",
+      },
+    },
   };
 
-  const DEFAULT_LINE = {
-    total: 9.5,
-    home: 5.5,
-    away: 4.5,
-  };
+  function buildDefaultAlphas() {
+    const out = {};
+    STAT_MARKET_ORDER.forEach((m) => {
+      out[m] = { total: null, home: null, away: null };
+    });
+    return out;
+  }
+
+  function buildDefaultManualByMarket() {
+    const out = {};
+    STAT_MARKET_ORDER.forEach((m) => {
+      out[m] = { ...STAT_MARKETS[m].manualDefaults };
+    });
+    return out;
+  }
+
+  function buildDefaultSelectedLines() {
+    const out = {};
+    STAT_MARKET_ORDER.forEach((m) => {
+      out[m] = { ...STAT_MARKETS[m].defaultLine };
+    });
+    return out;
+  }
 
   const DEFAULT_SETTINGS = {
-    mode: "live", // 'live' | 'manual'
-    split: "venue", // 'venue' | 'all'
-    window: "all", // 'all' | '10' | '5'
-    estimateStyle: "adjusted", // 'adjusted' | 'simple'
+    mode: "live",
+    split: "venue",
+    window: "all",
+    estimateStyle: "adjusted",
     minEdgePct: 0,
+    showFairOdds: false,
+    showBookieOdds: false,
     showSimpleComparison: false,
-    marketAlpha: {
-      total: null,
-      home: null,
-      away: null,
-    },
-    manual: {
+    marketAlpha: buildDefaultAlphas(),
+    manualNames: {
       homeName: "Home Side",
       awayName: "Away Side",
-      homeWon: 5.8,
-      homeConc: 4.2,
-      awayWon: 4.6,
-      awayConc: 5.4,
-      lgHome: 5.4,
-      lgAway: 4.5,
     },
+    manualByMarket: buildDefaultManualByMarket(),
   };
 
   const state = {
     config: null,
+    matchContext: {},
+    activeStatMarket: "corners",
+    activeScope: "total", // 'total' | 'home' | 'away'
     leagueId: null,
-    cache: new Map(), // leagueId -> { results, fixtures, teams, hasHalfData, leagueAvgH, leagueAvgA }
+    cache: new Map(), // leagueId -> bundle
+    verifiedMarketsByLeague: new Map(), // leagueId -> string[]
     homeTeam: "",
     awayTeam: "",
     selectedFixtureKey: "",
-    activeMarket: "total", // 'total' | 'home' | 'away'
-    selectedLine: { ...DEFAULT_LINE },
+    selectedLine: buildDefaultSelectedLines(),
+    showAllLines: false,
     settings: loadSettings(),
     savedMatches: loadSavedMatches(),
-    sampleOddsCache: new Map(), // key -> { [line]: { over, under } }
-    bookieOddsUser: new Map(), // key -> { [line]: { over, under } }
+    sampleOddsCache: new Map(),
+    bookieOddsUser: new Map(),
     clearConfirmPending: false,
     clearConfirmTimer: null,
+    sheetClearConfirmPending: false,
+    sheetClearConfirmTimer: null,
+    copyFeedbackTimer: null,
     lastForecast: null,
     isLoading: false,
+    bubblePos: loadBubblePos(),
   };
 
-  // DOM References
+  // DOM References (mapped 1:1 with Batch 1 index.html)
   const els = {
+    openGuideBtn: document.getElementById("open-guide-btn"),
+    howItWorksLink: document.getElementById("how-it-works-link"),
+
+    statMarketPills: document.getElementById("stat-market-pills"),
     leagueSelect: document.getElementById("league-select"),
-    fixtureSelect: document.getElementById("fixture-select"),
+    leagueFilterNote: document.getElementById("league-filter-note"),
     fixturePickerGroup: document.getElementById("fixture-picker-group"),
+    fixtureSelect: document.getElementById("fixture-select"),
+
+    customMatchupToggle: document.getElementById("custom-matchup-toggle"),
+    customMatchupHint: document.getElementById("custom-matchup-hint"),
+    customMatchupPanel: document.getElementById("custom-matchup-panel"),
     homeSelect: document.getElementById("home-select"),
     awaySelect: document.getElementById("away-select"),
+
     statusBanner: document.getElementById("status-banner"),
     statusMessage: document.getElementById("status-message"),
     retryBtn: document.getElementById("retry-btn"),
 
+    heroCard: document.getElementById("hero-card"),
     heroLeagueKicker: document.getElementById("hero-league-kicker"),
     heroModePill: document.getElementById("hero-mode-pill"),
     matchupHeadline: document.getElementById("matchup-headline"),
     matchupSubline: document.getElementById("matchup-subline"),
-    saveMatchBtn: document.getElementById("save-match-btn"),
-    saveMatchLabel: document.getElementById("save-match-label"),
+    contextBadgeRow: document.getElementById("context-badge-row"),
     earlySampleBanner: document.getElementById("early-sample-banner"),
+
+    heroTotalLabel: document.getElementById("hero-total-label"),
     heroTotalNumber: document.getElementById("hero-total-number"),
+    heroTotalUnit: document.getElementById("hero-total-unit"),
     splitHomeBtn: document.getElementById("split-home-btn"),
     splitAwayBtn: document.getElementById("split-away-btn"),
     splitHomeName: document.getElementById("split-home-name"),
@@ -127,18 +336,38 @@
     splitAwayVal: document.getElementById("split-away-val"),
     splitBarHome: document.getElementById("split-bar-home"),
     splitBarAway: document.getElementById("split-bar-away"),
+
+    quadrantPickCard: document.getElementById("quadrant-pick-card"),
+    quadrantPickLabel: document.getElementById("quadrant-pick-label"),
+    quadrantPickLine: document.getElementById("quadrant-pick-line"),
+    quadrantPickMeta: document.getElementById("quadrant-pick-meta"),
+    saveMatchBtn: document.getElementById("save-match-btn"),
+    saveMatchLabel: document.getElementById("save-match-label"),
+
     takeawaySentence: document.getElementById("takeaway-sentence"),
 
     byHalfCard: document.getElementById("by-half-card"),
+    byHalfKicker: document.getElementById("by-half-kicker"),
+    byHalfNote: document.getElementById("by-half-note"),
     half1hTotal: document.getElementById("half-1h-total"),
     half1hSplit: document.getElementById("half-1h-split"),
     half2hTotal: document.getElementById("half-2h-total"),
     half2hSplit: document.getElementById("half-2h-split"),
 
-    chartMarketTitle: document.getElementById("chart-market-title"),
+    tableMarketTitle: document.getElementById("table-market-title"),
+    tableUnpredictabilityNote: document.getElementById("table-unpredictability-note"),
     tabTotal: document.getElementById("tab-total"),
     tabHome: document.getElementById("tab-home"),
     tabAway: document.getElementById("tab-away"),
+    fairOddsToggle: document.getElementById("fair-odds-toggle"),
+    bookieModeToggle: document.getElementById("bookie-mode-toggle"),
+    linesTable: document.getElementById("lines-table"),
+    linesTbody: document.getElementById("lines-tbody"),
+    toggleAllLinesBtn: document.getElementById("toggle-all-lines-btn"),
+
+    chartAccordion: document.getElementById("chart-accordion"),
+    chartSummaryMeta: document.getElementById("chart-summary-meta"),
+    chartMarketTitle: document.getElementById("chart-market-title"),
     linePills: document.getElementById("line-pills"),
     chartWrapper: document.getElementById("chart-wrapper"),
     chartSvg: document.getElementById("distribution-chart"),
@@ -147,16 +376,12 @@
     legendLineOver: document.getElementById("legend-line-over"),
     legendSimpleItem: document.getElementById("legend-simple-item"),
 
-    tableMarketTitle: document.getElementById("table-market-title"),
-    tableUnpredictabilityNote: document.getElementById("table-unpredictability-note"),
-    linesTable: document.getElementById("lines-table"),
-    linesTbody: document.getElementById("lines-tbody"),
-
     fineTuneDrawer: document.getElementById("fine-tune-drawer"),
     drawerSummaryMeta: document.getElementById("drawer-summary-meta"),
     modeLiveBtn: document.getElementById("mode-live-btn"),
     modeManualBtn: document.getElementById("mode-manual-btn"),
     manualInputsPanel: document.getElementById("manual-inputs-panel"),
+    manualModeHelp: document.getElementById("manual-mode-help"),
     manualHomeName: document.getElementById("manual-home-name"),
     manualAwayName: document.getElementById("manual-away-name"),
     manualHomeWon: document.getElementById("manual-home-won"),
@@ -165,6 +390,12 @@
     manualAwayConc: document.getElementById("manual-away-conc"),
     manualLgHome: document.getElementById("manual-lg-home"),
     manualLgAway: document.getElementById("manual-lg-away"),
+    labelManualHomeWon: document.getElementById("label-manual-home-won"),
+    labelManualHomeConc: document.getElementById("label-manual-home-conc"),
+    labelManualAwayWon: document.getElementById("label-manual-away-won"),
+    labelManualAwayConc: document.getElementById("label-manual-away-conc"),
+    labelManualLgHome: document.getElementById("label-manual-lg-home"),
+    labelManualLgAway: document.getElementById("label-manual-lg-away"),
     manualValidationMsg: document.getElementById("manual-validation-msg"),
 
     liveControlsGroup: document.getElementById("live-controls-group"),
@@ -188,64 +419,140 @@
     resetSettingsBtn: document.getElementById("reset-settings-btn"),
     clearSavedBtn: document.getElementById("clear-saved-btn"),
 
-    savedSection: document.getElementById("saved-section"),
-    savedCountLabel: document.getElementById("saved-count-label"),
-    savedGrid: document.getElementById("saved-grid"),
+    leagueDataAccordion: document.getElementById("league-data-accordion"),
+    leagueDataSummaryMeta: document.getElementById("league-data-summary-meta"),
+    ldMatches: document.getElementById("ld-matches"),
+    ldAverages: document.getElementById("ld-averages"),
+    ldModelMode: document.getElementById("ld-model-mode"),
+    ldWeatherStatus: document.getElementById("ld-weather-status"),
+    ldMarketsBadges: document.getElementById("ld-markets-badges"),
 
-    howItWorksLink: document.getElementById("how-it-works-link"),
-    tableHowLink: document.getElementById("table-how-link"),
     methodologySection: document.getElementById("methodology-section"),
     methodologyAccordion: document.getElementById("methodology-accordion"),
-
+    techModelType: document.getElementById("tech-model-type"),
     techNRes: document.getElementById("tech-n-res"),
     techAlphas: document.getElementById("tech-alphas"),
     techActiveAlpha: document.getElementById("tech-active-alpha"),
     techFano: document.getElementById("tech-fano"),
     techVarSd: document.getElementById("tech-var-sd"),
-    techSumP: document.getElementById("tech-sum-p"),
+
+    savedBubble: document.getElementById("saved-bubble"),
+    savedBubbleBadge: document.getElementById("saved-bubble-badge"),
+    savedSheetBackdrop: document.getElementById("saved-sheet-backdrop"),
+    savedSheet: document.getElementById("saved-sheet"),
+    savedSheetCount: document.getElementById("saved-sheet-count"),
+    copyShortlistBtn: document.getElementById("copy-shortlist-btn"),
+    sheetClearAllBtn: document.getElementById("sheet-clear-all-btn"),
+    closeSavedSheetBtn: document.getElementById("close-saved-sheet-btn"),
+    copyFeedback: document.getElementById("copy-feedback"),
+    savedSheetList: document.getElementById("saved-sheet-list"),
+    savedSheetEmpty: document.getElementById("saved-sheet-empty"),
+
+    guideModal: document.getElementById("guide-modal"),
+    closeGuideBtn: document.getElementById("close-guide-btn"),
+    guideGotItBtn: document.getElementById("guide-got-it-btn"),
   };
 
   // -------------------------------------------------------
-  // Persistence Helpers (safe localStorage)
+  // Safe Persistence Helpers
   // -------------------------------------------------------
+  function cloneObj(obj) {
+    return JSON.parse(JSON.stringify(obj));
+  }
+
   function loadSettings() {
-    const base = structuredCloneCompat(DEFAULT_SETTINGS);
+    const base = cloneObj(DEFAULT_SETTINGS);
     try {
-      const raw = localStorage.getItem(STORAGE_SETTINGS_KEY);
-      if (!raw) return base;
-      const parsed = JSON.parse(raw);
-      if (parsed && typeof parsed === "object") {
-        if (parsed.mode === "live" || parsed.mode === "manual") base.mode = parsed.mode;
-        if (parsed.split === "venue" || parsed.split === "all") base.split = parsed.split;
-        if (parsed.window === "all" || parsed.window === "10" || parsed.window === "5") base.window = parsed.window;
-        if (parsed.estimateStyle === "adjusted" || parsed.estimateStyle === "simple") base.estimateStyle = parsed.estimateStyle;
-        if (typeof parsed.minEdgePct === "number" && Number.isFinite(parsed.minEdgePct) && parsed.minEdgePct >= 0) {
-          base.minEdgePct = parsed.minEdgePct;
-        }
-        base.showSimpleComparison = Boolean(parsed.showSimpleComparison);
-        if (parsed.marketAlpha && typeof parsed.marketAlpha === "object") {
-          for (const k of ["total", "home", "away"]) {
-            const v = parsed.marketAlpha[k];
-            if (typeof v === "number" && Number.isFinite(v) && v >= 0 && v <= 0.3) {
-              base.marketAlpha[k] = v;
+      const rawV2 = localStorage.getItem(STORAGE_SETTINGS_KEY);
+      if (rawV2) {
+        const p = JSON.parse(rawV2);
+        if (p && typeof p === "object") {
+          if (p.mode === "live" || p.mode === "manual") base.mode = p.mode;
+          if (p.split === "venue" || p.split === "all") base.split = p.split;
+          if (p.window === "all" || p.window === "10" || p.window === "5") base.window = p.window;
+          if (p.estimateStyle === "adjusted" || p.estimateStyle === "simple") base.estimateStyle = p.estimateStyle;
+          if (typeof p.minEdgePct === "number" && Number.isFinite(p.minEdgePct) && p.minEdgePct >= 0) {
+            base.minEdgePct = p.minEdgePct;
+          }
+          base.showFairOdds = Boolean(p.showFairOdds);
+          base.showBookieOdds = Boolean(p.showBookieOdds);
+          base.showSimpleComparison = Boolean(p.showSimpleComparison);
+
+          if (p.manualNames && typeof p.manualNames === "object") {
+            if (typeof p.manualNames.homeName === "string" && p.manualNames.homeName.trim()) {
+              base.manualNames.homeName = p.manualNames.homeName.trim().slice(0, 40);
+            }
+            if (typeof p.manualNames.awayName === "string" && p.manualNames.awayName.trim()) {
+              base.manualNames.awayName = p.manualNames.awayName.trim().slice(0, 40);
             }
           }
-        }
-        if (parsed.manual && typeof parsed.manual === "object") {
-          for (const k of Object.keys(base.manual)) {
-            if (k === "homeName" || k === "awayName") {
-              if (typeof parsed.manual[k] === "string" && parsed.manual[k].trim()) {
-                base.manual[k] = parsed.manual[k].trim().slice(0, 40);
+
+          if (p.marketAlpha && typeof p.marketAlpha === "object") {
+            STAT_MARKET_ORDER.forEach((m) => {
+              const obj = p.marketAlpha[m];
+              if (obj && typeof obj === "object") {
+                ["total", "home", "away"].forEach((sc) => {
+                  const v = obj[sc];
+                  if (typeof v === "number" && Number.isFinite(v) && v >= 0 && v <= 0.3) {
+                    base.marketAlpha[m][sc] = v;
+                  }
+                });
               }
-            } else {
-              const num = Number(parsed.manual[k]);
-              if (Number.isFinite(num) && num >= 0) base.manual[k] = num;
+            });
+          }
+
+          if (p.manualByMarket && typeof p.manualByMarket === "object") {
+            STAT_MARKET_ORDER.forEach((m) => {
+              const obj = p.manualByMarket[m];
+              if (obj && typeof obj === "object") {
+                ["homeWon", "homeConc", "awayWon", "awayConc", "lgHome", "lgAway"].forEach((k) => {
+                  const num = Number(obj[k]);
+                  if (Number.isFinite(num) && num >= 0) base.manualByMarket[m][k] = num;
+                });
+              }
+            });
+          }
+        }
+        return base;
+      }
+
+      // Migrate legacy v1 settings (Corners only)
+      const rawV1 = localStorage.getItem(STORAGE_LEGACY_SETTINGS_KEY);
+      if (rawV1) {
+        const old = JSON.parse(rawV1);
+        if (old && typeof old === "object") {
+          if (old.mode === "live" || old.mode === "manual") base.mode = old.mode;
+          if (old.split === "venue" || old.split === "all") base.split = old.split;
+          if (old.window === "all" || old.window === "10" || old.window === "5") base.window = old.window;
+          if (old.estimateStyle === "adjusted" || old.estimateStyle === "simple") base.estimateStyle = old.estimateStyle;
+          if (typeof old.minEdgePct === "number" && Number.isFinite(old.minEdgePct) && old.minEdgePct >= 0) {
+            base.minEdgePct = old.minEdgePct;
+          }
+          base.showSimpleComparison = Boolean(old.showSimpleComparison);
+          if (old.marketAlpha && typeof old.marketAlpha === "object") {
+            ["total", "home", "away"].forEach((sc) => {
+              const v = old.marketAlpha[sc];
+              if (typeof v === "number" && Number.isFinite(v) && v >= 0 && v <= 0.3) {
+                base.marketAlpha.corners[sc] = v;
+              }
+            });
+          }
+          if (old.manual && typeof old.manual === "object") {
+            if (typeof old.manual.homeName === "string" && old.manual.homeName.trim()) {
+              base.manualNames.homeName = old.manual.homeName.trim().slice(0, 40);
             }
+            if (typeof old.manual.awayName === "string" && old.manual.awayName.trim()) {
+              base.manualNames.awayName = old.manual.awayName.trim().slice(0, 40);
+            }
+            ["homeWon", "homeConc", "awayWon", "awayConc", "lgHome", "lgAway"].forEach((k) => {
+              const num = Number(old.manual[k]);
+              if (Number.isFinite(num) && num >= 0) base.manualByMarket.corners[k] = num;
+            });
           }
         }
       }
     } catch (err) {
-      console.warn("Could not read saved settings:", err);
+      console.warn("Could not load settings:", err);
     }
     return base;
   }
@@ -254,7 +561,7 @@
     try {
       localStorage.setItem(STORAGE_SETTINGS_KEY, JSON.stringify(state.settings));
     } catch (err) {
-      console.warn("Could not save settings:", err);
+      console.warn("Could not persist settings:", err);
     }
   }
 
@@ -263,7 +570,25 @@
       const raw = localStorage.getItem(STORAGE_SAVED_KEY);
       if (!raw) return [];
       const parsed = JSON.parse(raw);
-      return Array.isArray(parsed) ? parsed : [];
+      if (!Array.isArray(parsed)) return [];
+      // Backward compatibility: older saved records default to Corners
+      return parsed.map((item) => {
+        if (!item || typeof item !== "object") return null;
+        const statMarket = STAT_MARKETS[item.statMarket] ? item.statMarket : "corners";
+        const scope = item.scope === "home" || item.scope === "away" ? item.scope : item.market === "home" || item.market === "away" ? item.market : "total";
+        const marketCfg = STAT_MARKETS[statMarket];
+        return {
+          ...item,
+          statMarket,
+          statMarketLabel: item.statMarketLabel || marketCfg.label,
+          scope,
+          scopeLabel:
+            item.scopeLabel ||
+            (scope === "total" ? "Match Total" : scope === "home" ? item.homeName || "Home" : item.awayName || "Away"),
+          pickText: item.pickText || (typeof item.expectedActive === "number" ? `Projected ${item.expectedActive.toFixed(1)} ${marketCfg.unit}` : ""),
+          pickMeta: item.pickMeta || item.keyLineSummary || "",
+        };
+      }).filter(Boolean);
     } catch (err) {
       console.warn("Could not read saved matches:", err);
       return [];
@@ -278,20 +603,34 @@
     }
   }
 
-  function structuredCloneCompat(obj) {
-    return JSON.parse(JSON.stringify(obj));
+  function loadBubblePos() {
+    try {
+      const raw = localStorage.getItem(STORAGE_BUBBLE_POS_KEY);
+      if (!raw) return null;
+      const p = JSON.parse(raw);
+      if (p && Number.isFinite(p.left) && Number.isFinite(p.top)) return p;
+    } catch {}
+    return null;
+  }
+
+  function saveBubblePos(pos) {
+    state.bubblePos = pos;
+    try {
+      if (pos) localStorage.setItem(STORAGE_BUBBLE_POS_KEY, JSON.stringify(pos));
+      else localStorage.removeItem(STORAGE_BUBBLE_POS_KEY);
+    } catch {}
   }
 
   // -------------------------------------------------------
-  // CSV Parser (RFC-4180 quote-safe)
+  // CSV & Date Parsing Helpers
   // -------------------------------------------------------
   function parseCSV(text) {
     const rows = [];
     let currentRow = [];
     let field = "";
     let inQuotes = false;
-
     const clean = text.replace(/^\uFEFF/, "");
+
     for (let i = 0; i < clean.length; i++) {
       const ch = clean[i];
       if (inQuotes) {
@@ -332,11 +671,6 @@
 
     if (rows.length === 0) return { headers: [], records: [] };
     const headers = rows[0].map((h) => h.trim());
-    const headerIndex = new Map();
-    headers.forEach((h, idx) => {
-      headerIndex.set(h.toLowerCase(), idx);
-    });
-
     const records = [];
     for (let r = 1; r < rows.length; r++) {
       const row = rows[r];
@@ -346,7 +680,7 @@
       });
       records.push(obj);
     }
-    return { headers, headerIndex, records };
+    return { headers, records };
   }
 
   function parseNonNegativeNum(val) {
@@ -365,42 +699,35 @@
     return null;
   }
 
-  function parseDateTimestamp(dateStr, gwStr) {
-    if (!dateStr) return { ts: 0, gw: Number(gwStr) || 0 };
+  function normalizeDateIso(dateStr) {
+    if (!dateStr) return "";
     const s = dateStr.trim();
-    let iso = s;
-    // Handle DD/MM/YYYY or DD-MM-YYYY
     const dmy = s.match(/^(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{4})$/);
     if (dmy) {
-      iso = `${dmy[3]}-${dmy[2].padStart(2, "0")}-${dmy[1].padStart(2, "0")}`;
-    } else {
-      const ymd = s.match(/^(\d{4})[\/\-](\d{1,2})[\/\-](\d{1,2})$/);
-      if (ymd) {
-        iso = `${ymd[1]}-${ymd[2].padStart(2, "0")}-${ymd[3].padStart(2, "0")}`;
-      }
+      return `${dmy[3]}-${dmy[2].padStart(2, "0")}-${dmy[1].padStart(2, "0")}`;
     }
-    const parsed = Date.parse(iso + "T12:00:00Z");
+    const ymd = s.match(/^(\d{4})[\/\-](\d{1,2})[\/\-](\d{1,2})$/);
+    if (ymd) {
+      return `${ymd[1]}-${ymd[2].padStart(2, "0")}-${ymd[3].padStart(2, "0")}`;
+    }
+    return s;
+  }
+
+  function parseDateTimestamp(dateStr, gwStr) {
+    const iso = normalizeDateIso(dateStr);
+    const parsed = iso ? Date.parse(`${iso}T12:00:00Z`) : NaN;
     return {
       ts: Number.isFinite(parsed) ? parsed : 0,
       gw: Number(gwStr) || 0,
+      iso,
     };
   }
 
-  // Convert feed CET-1 (+01:00) kickoff to visitor local timezone
   function formatLocalKickoff(dateStr, timeStr) {
     if (!dateStr) return "";
-    let isoDate = dateStr.trim();
-    const dmy = isoDate.match(/^(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{4})$/);
-    if (dmy) {
-      isoDate = `${dmy[3]}-${dmy[2].padStart(2, "0")}-${dmy[1].padStart(2, "0")}`;
-    } else {
-      const ymd = isoDate.match(/^(\d{4})[\/\-](\d{1,2})[\/\-](\d{1,2})$/);
-      if (ymd) {
-        isoDate = `${ymd[1]}-${ymd[2].padStart(2, "0")}-${ymd[3].padStart(2, "0")}`;
-      }
-    }
-
+    const isoDate = normalizeDateIso(dateStr);
     const tClean = (timeStr || "").trim();
+
     if (tClean && /^\d{1,2}:\d{2}(:\d{2})?$/.test(tClean)) {
       const parts = tClean.split(":");
       const hh = parts[0].padStart(2, "0");
@@ -437,8 +764,95 @@
     return dateStr;
   }
 
+  function escapeHtml(str) {
+    return String(str)
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;")
+      .replace(/'/g, "&#39;");
+  }
+
   // -------------------------------------------------------
-  // Data Fetching with Fallback
+  // Context (Weather strictly for Corners + unmapped state)
+  // -------------------------------------------------------
+  async function loadMatchContext() {
+    try {
+      const res = await fetch(`${CONTEXT_PATH}?t=${Date.now()}`, { cache: "no-cache" });
+      if (res.ok) state.matchContext = await res.json();
+    } catch (err) {
+      console.warn("Could not load context.json:", err);
+    }
+  }
+
+  function getCornersContextInfo(dateIso, homeTeam, awayTeam, league) {
+    if (!dateIso || !homeTeam || !awayTeam) {
+      return {
+        multiplier: 1,
+        badges: [],
+        weatherStatusText: league?.weatherSupported ? "No fixture selected" : "Not tracked for league",
+      };
+    }
+
+    const key = `${dateIso}_${homeTeam}_vs_${awayTeam}`;
+    const entry = state.matchContext[key];
+    if (!entry) {
+      return {
+        multiplier: 1,
+        badges: league?.weatherSupported
+          ? [{ text: "Weather pending / unmapped", cls: "is-unmapped" }]
+          : [],
+        weatherStatusText: league?.weatherSupported ? "Fixture unmapped" : "Not tracked for league",
+      };
+    }
+
+    let totalPct = 0;
+    const badges = [];
+    let weatherStatusText = "Unmapped";
+
+    const w = entry.weather;
+    if (w && typeof w === "object") {
+      const status = w.status || (typeof w.temp_c === "number" ? "ok" : "unmapped");
+      if (status === "unmapped") {
+        badges.push({ text: "Venue unmapped · no weather adj.", cls: "is-unmapped" });
+        weatherStatusText = "Venue unmapped (0% adj.)";
+      } else if (status === "unavailable") {
+        badges.push({ text: "Weather unavailable · no adj.", cls: "is-unmapped" });
+        weatherStatusText = "Feed unavailable (0% adj.)";
+      } else {
+        const adj = typeof w.adj_pct === "number" ? w.adj_pct : 0;
+        if (adj !== 0) {
+          totalPct += adj;
+          badges.push({ text: `${w.note || `Weather (${Math.round(adj * 100)}%)`}`, cls: "is-active-adj" });
+        } else {
+          const tempLabel = typeof w.temp_c === "number" ? ` · ${Math.round(w.temp_c)}°C` : "";
+          badges.push({ text: `Weather: Clear / calm${tempLabel}`, cls: "" });
+        }
+        weatherStatusText = w.note || "Mapped & checked";
+      }
+    } else if (league?.weatherSupported) {
+      badges.push({ text: "Venue unmapped · no weather adj.", cls: "is-unmapped" });
+      weatherStatusText = "Venue unmapped (0% adj.)";
+    }
+
+    if (entry.team_news?.adj_pct) {
+      totalPct += entry.team_news.adj_pct;
+      badges.push({ text: `Team News: ${entry.team_news.note}`, cls: "is-active-adj" });
+    }
+    if (entry.game_script?.adj_pct) {
+      totalPct += entry.game_script.adj_pct;
+      badges.push({ text: `Game Script: ${entry.game_script.note}`, cls: "is-active-adj" });
+    }
+
+    return {
+      multiplier: Math.max(0.5, 1 + totalPct),
+      badges,
+      weatherStatusText,
+    };
+  }
+
+  // -------------------------------------------------------
+  // Data Fetching & Multi-Market CSV Parsing
   // -------------------------------------------------------
   async function fetchTextWithFallback(primaryUrl, fallbackUrl) {
     try {
@@ -451,6 +865,129 @@
       if (!resFallback.ok) throw new Error(`Fallback HTTP ${resFallback.status}`);
       return await resFallback.text();
     }
+  }
+
+  function buildMarketDataset(records, headersLower, marketId, sortListMeta) {
+    const cfg = STAT_MARKETS[marketId];
+    const results = [];
+    let definitionNote = "";
+
+    if (marketId === "cards") {
+      const colHY = findFirstColumnKey(headersLower, cfg.colCandidates.hy);
+      const colAY = findFirstColumnKey(headersLower, cfg.colCandidates.ay);
+      const colHR = findFirstColumnKey(headersLower, cfg.colCandidates.hr);
+      const colAR = findFirstColumnKey(headersLower, cfg.colCandidates.ar);
+      if (!colHY || !colAY) return null;
+
+      // Verify if red-card columns actually carry numeric values (avoid breaking on all-blank columns)
+      let hasRedData = false;
+      if (colHR && colAR) {
+        for (const rec of records) {
+          if (parseNonNegativeNum(rec[colHR]) !== null || parseNonNegativeNum(rec[colAR]) !== null) {
+            hasRedData = true;
+            break;
+          }
+        }
+      }
+
+      definitionNote = hasRedData ? "Yellow + Red cards" : "Yellow cards only";
+
+      records.forEach((rec, idx) => {
+        const meta = sortListMeta[idx];
+        if (!meta) return;
+        const hy = parseNonNegativeNum(rec[colHY]);
+        const ay = parseNonNegativeNum(rec[colAY]);
+        if (hy === null || ay === null) return;
+
+        let hVal = hy;
+        let aVal = ay;
+        if (hasRedData) {
+          const hr = parseNonNegativeNum(rec[colHR]);
+          const ar = parseNonNegativeNum(rec[colAR]);
+          if (hr === null || ar === null) return; // Never substitute blank as 0
+          hVal = hy + hr;
+          aVal = ay + ar;
+        }
+
+        results.push({
+          idx,
+          gw: meta.gw,
+          ts: meta.ts,
+          date: meta.date,
+          home: meta.home,
+          away: meta.away,
+          hVal,
+          aVal,
+          h1h: null,
+          a1h: null,
+          h2h: null,
+          a2h: null,
+        });
+      });
+    } else {
+      const colH = findFirstColumnKey(headersLower, cfg.colCandidates.home);
+      const colA = findFirstColumnKey(headersLower, cfg.colCandidates.away);
+      if (!colH || !colA) return null;
+
+      const colH1H = cfg.colCandidates.h1h ? findFirstColumnKey(headersLower, cfg.colCandidates.h1h) : null;
+      const colA1H = cfg.colCandidates.a1h ? findFirstColumnKey(headersLower, cfg.colCandidates.a1h) : null;
+      const colH2H = cfg.colCandidates.h2h ? findFirstColumnKey(headersLower, cfg.colCandidates.h2h) : null;
+      const colA2H = cfg.colCandidates.a2h ? findFirstColumnKey(headersLower, cfg.colCandidates.a2h) : null;
+
+      records.forEach((rec, idx) => {
+        const meta = sortListMeta[idx];
+        if (!meta) return;
+        const hVal = parseNonNegativeNum(rec[colH]);
+        const aVal = parseNonNegativeNum(rec[colA]);
+        if (hVal === null || aVal === null) return;
+
+        let h1h = colH1H ? parseNonNegativeNum(rec[colH1H]) : null;
+        let a1h = colA1H ? parseNonNegativeNum(rec[colA1H]) : null;
+        let h2h = colH2H ? parseNonNegativeNum(rec[colH2H]) : null;
+        let a2h = colA2H ? parseNonNegativeNum(rec[colA2H]) : null;
+
+        if (h1h !== null && h2h === null && hVal >= h1h) h2h = hVal - h1h;
+        if (a1h !== null && a2h === null && aVal >= a1h) a2h = aVal - a1h;
+
+        results.push({
+          idx,
+          gw: meta.gw,
+          ts: meta.ts,
+          date: meta.date,
+          home: meta.home,
+          away: meta.away,
+          hVal,
+          aVal,
+          h1h,
+          a1h,
+          h2h,
+          a2h,
+        });
+      });
+    }
+
+    if (results.length === 0) return null;
+
+    results.sort((a, b) => {
+      if (a.ts !== b.ts) return a.ts - b.ts;
+      if (a.gw !== b.gw) return a.gw - b.gw;
+      return a.idx - b.idx;
+    });
+
+    let sumH = 0;
+    let sumA = 0;
+    results.forEach((m) => {
+      sumH += m.hVal;
+      sumA += m.aVal;
+    });
+
+    return {
+      results,
+      leagueAvgH: sumH / results.length,
+      leagueAvgA: sumA / results.length,
+      definitionNote,
+      dispersionCache: new Map(),
+    };
   }
 
   async function loadLeagueData(league) {
@@ -469,7 +1006,7 @@
     const [resultsText, fixturesText] = await Promise.all([
       fetchTextWithFallback(primaryResults, fallbackResults),
       fetchTextWithFallback(primaryFixtures, fallbackFixtures).catch((err) => {
-        console.warn(`Optional fixtures file unavailable for ${league.name}:`, err);
+        console.warn(`Optional fixtures unavailable for ${league.name}:`, err);
         return "";
       }),
     ]);
@@ -481,69 +1018,34 @@
     const colDate = findFirstColumnKey(headersLower, ["date"]);
     const colHome = findFirstColumnKey(headersLower, ["home", "hometeam", "home_team"]);
     const colAway = findFirstColumnKey(headersLower, ["away", "awayteam", "away_team"]);
-    const colHC = findFirstColumnKey(headersLower, ["home_corners", "hc", "homecorners"]);
-    const colAC = findFirstColumnKey(headersLower, ["away_corners", "ac", "awaycorners"]);
 
-    if (!colHome || !colAway || !colHC || !colAC) {
-      console.error("Missing required corner/team columns in CSV headers:", parsedRes.headers);
+    if (!colHome || !colAway) {
       throw new Error("Unexpected CSV column format");
     }
 
-    // Optional 1H/2H corner columns
-    const colH1H = findFirstColumnKey(headersLower, ["home_1h_corners", "home_corners_1h", "h_1h_corners", "ht_home_corners", "home_ht_corners", "hc1h"]);
-    const colA1H = findFirstColumnKey(headersLower, ["away_1h_corners", "away_corners_1h", "a_1h_corners", "ht_away_corners", "away_ht_corners", "ac1h"]);
-    const colH2H = findFirstColumnKey(headersLower, ["home_2h_corners", "home_corners_2h", "h_2h_corners", "2h_home_corners", "hc2h"]);
-    const colA2H = findFirstColumnKey(headersLower, ["away_2h_corners", "away_corners_2h", "a_2h_corners", "2h_away_corners", "ac2h"]);
-
-    const validResults = [];
     const teamSet = new Set();
-
-    parsedRes.records.forEach((rec, idx) => {
+    const rowMeta = parsedRes.records.map((rec) => {
       const home = rec[colHome];
       const away = rec[colAway];
-      if (!home || !away) return;
+      if (!home || !away) return null;
       teamSet.add(home);
       teamSet.add(away);
-
-      const hc = parseNonNegativeNum(rec[colHC]);
-      const ac = parseNonNegativeNum(rec[colAC]);
-      if (hc === null || ac === null) return; // CRITICAL: blank/missing means unavailable, never 0
-
-      let h1h = colH1H ? parseNonNegativeNum(rec[colH1H]) : null;
-      let a1h = colA1H ? parseNonNegativeNum(rec[colA1H]) : null;
-      let h2h = colH2H ? parseNonNegativeNum(rec[colH2H]) : null;
-      let a2h = colA2H ? parseNonNegativeNum(rec[colA2H]) : null;
-
-      if (h1h !== null && h2h === null && hc >= h1h) h2h = hc - h1h;
-      if (a1h !== null && a2h === null && ac >= a1h) a2h = ac - a1h;
-
       const dateVal = colDate ? rec[colDate] : "";
       const gwVal = colGw ? rec[colGw] : "";
       const sortMeta = parseDateTimestamp(dateVal, gwVal);
-
-      validResults.push({
-        idx,
-        gw: sortMeta.gw,
-        ts: sortMeta.ts,
-        date: dateVal,
-        home,
-        away,
-        hc,
-        ac,
-        h1h,
-        a1h,
-        h2h,
-        a2h,
-      });
+      return { home, away, date: dateVal, gw: sortMeta.gw, ts: sortMeta.ts };
     });
 
-    validResults.sort((a, b) => {
-      if (a.ts !== b.ts) return a.ts - b.ts;
-      if (a.gw !== b.gw) return a.gw - b.gw;
-      return a.idx - b.idx;
+    const marketData = {};
+    const availableMarkets = [];
+    STAT_MARKET_ORDER.forEach((mId) => {
+      const built = buildMarketDataset(parsedRes.records, headersLower, mId, rowMeta);
+      if (built) {
+        marketData[mId] = built;
+        availableMarkets.push(mId);
+      }
     });
 
-    // Fixtures parsing
     const fixtures = [];
     if (fixturesText) {
       const parsedFix = parseCSV(fixturesText);
@@ -564,51 +1066,39 @@
           const dateVal = fDate ? rec[fDate] : "";
           const timeVal = fTime ? rec[fTime] : "";
           const gwVal = fGw ? rec[fGw] : "";
-          const localLabel = formatLocalKickoff(dateVal, timeVal);
           fixtures.push({
             key: `${idx}|${home}|${away}`,
             gw: gwVal,
             date: dateVal,
+            dateIso: normalizeDateIso(dateVal),
             time: timeVal,
-            localLabel,
+            localLabel: formatLocalKickoff(dateVal, timeVal),
             home,
             away,
           });
         });
-      } else {
-        console.warn("Fixtures CSV missing home/away columns:", parsedFix.headers);
       }
     }
-
-    let sumH = 0;
-    let sumA = 0;
-    validResults.forEach((m) => {
-      sumH += m.hc;
-      sumA += m.ac;
-    });
-    const leagueAvgH = validResults.length > 0 ? sumH / validResults.length : 5.2;
-    const leagueAvgA = validResults.length > 0 ? sumA / validResults.length : 4.4;
 
     const teams = Array.from(teamSet).sort((a, b) => a.localeCompare(b));
     const bundle = {
       league,
-      results: validResults,
+      marketData,
+      availableMarkets,
       fixtures,
       teams,
-      leagueAvgH,
-      leagueAvgA,
-      dispersionCache: new Map(), // estimateStyle -> { nRes, alphaT, alphaH, alphaA }
     };
 
     state.cache.set(league.id, bundle);
+    state.verifiedMarketsByLeague.set(league.id, availableMarkets);
     return bundle;
   }
 
   // -------------------------------------------------------
-  // Statistical Engine
+  // Statistical Engine (NB2 with clean Poisson α = 0 fallback)
   // -------------------------------------------------------
   function computeExpandingDispersion(results, estimateStyle) {
-    const k = 5; // Empirical Bayes shrinkage virtual league matches
+    const k = 5;
     let priorCount = 0;
     let priorSumH = 0;
     let priorSumA = 0;
@@ -639,104 +1129,92 @@
         const lgH = priorSumH / priorCount;
         const lgA = priorSumA / priorCount;
 
-        const homeWonPrior = (hTeam.hwSum + k * lgH) / (hTeam.hwN + k);
-        const awayConcPrior = (aTeam.acSum + k * lgH) / (aTeam.acN + k);
-        const awayWonPrior = (aTeam.awSum + k * lgA) / (aTeam.awN + k);
-        const homeConcPrior = (hTeam.hcSum + k * lgA) / (hTeam.hcN + k);
+        const homeFor = (hTeam.hwSum + k * lgH) / (hTeam.hwN + k);
+        const awayAgainst = (aTeam.acSum + k * lgH) / (aTeam.acN + k);
+        const awayFor = (aTeam.awSum + k * lgA) / (aTeam.awN + k);
+        const homeAgainst = (hTeam.hcSum + k * lgA) / (hTeam.hcN + k);
 
         let muH;
         let muA;
         if (estimateStyle === "adjusted") {
-          muH = lgH > 0 ? (homeWonPrior * awayConcPrior) / lgH : (homeWonPrior + awayConcPrior) / 2;
-          muA = lgA > 0 ? (awayWonPrior * homeConcPrior) / lgA : (awayWonPrior + homeConcPrior) / 2;
+          muH = lgH > 0 ? (homeFor * awayAgainst) / lgH : (homeFor + awayAgainst) / 2;
+          muA = lgA > 0 ? (awayFor * homeAgainst) / lgA : (awayFor + homeAgainst) / 2;
         } else {
-          muH = (homeWonPrior + awayConcPrior) / 2;
-          muA = (awayWonPrior + homeConcPrior) / 2;
+          muH = (homeFor + awayAgainst) / 2;
+          muA = (awayFor + homeAgainst) / 2;
         }
         const muT = muH + muA;
 
-        const obsH = m.hc;
-        const obsA = m.ac;
+        const obsH = m.hVal;
+        const obsA = m.aVal;
         const obsT = obsH + obsA;
 
         numT += (obsT - muT) * (obsT - muT) - muT;
         denT += muT * muT;
-
         numH += (obsH - muH) * (obsH - muH) - muH;
         denH += muH * muH;
-
         numA += (obsA - muA) * (obsA - muA) - muA;
         denA += muA * muA;
-
         nRes++;
       }
 
-      // Update strictly AFTER prediction step
       priorCount++;
-      priorSumH += m.hc;
-      priorSumA += m.ac;
+      priorSumH += m.hVal;
+      priorSumA += m.aVal;
 
-      hTeam.hwSum += m.hc;
+      hTeam.hwSum += m.hVal;
       hTeam.hwN += 1;
-      hTeam.hcSum += m.ac;
+      hTeam.hcSum += m.aVal;
       hTeam.hcN += 1;
 
-      aTeam.awSum += m.ac;
+      aTeam.awSum += m.aVal;
       aTeam.awN += 1;
-      aTeam.acSum += m.hc;
+      aTeam.acSum += m.hVal;
       aTeam.acN += 1;
     }
 
-    const alphaT = denT > 0 ? Math.max(0, numT / denT) : 0;
-    const alphaH = denH > 0 ? Math.max(0, numH / denH) : 0;
-    const alphaA = denA > 0 ? Math.max(0, numA / denA) : 0;
-
-    return { nRes, alphaT, alphaH, alphaA };
+    return {
+      nRes,
+      alphaT: denT > 0 ? Math.max(0, numT / denT) : 0,
+      alphaH: denH > 0 ? Math.max(0, numH / denH) : 0,
+      alphaA: denA > 0 ? Math.max(0, numA / denA) : 0,
+    };
   }
 
-  function getDispersionForBundle(bundle, estimateStyle) {
-    if (bundle.dispersionCache.has(estimateStyle)) {
-      return bundle.dispersionCache.get(estimateStyle);
+  function getDispersionForMarket(mData, estimateStyle) {
+    if (mData.dispersionCache.has(estimateStyle)) {
+      return mData.dispersionCache.get(estimateStyle);
     }
-    const diag = computeExpandingDispersion(bundle.results, estimateStyle);
-    bundle.dispersionCache.set(estimateStyle, diag);
+    const diag = computeExpandingDispersion(mData.results, estimateStyle);
+    mData.dispersionCache.set(estimateStyle, diag);
     return diag;
   }
 
-  function computeTeamCornerProfile(results, teamName, role, splitMode, windowSetting) {
-    let matches = [];
-    if (splitMode === "venue") {
-      matches = results.filter((m) => (role === "home" ? m.home === teamName : m.away === teamName));
-    } else {
-      matches = results.filter((m) => m.home === teamName || m.away === teamName);
-    }
+  function computeTeamProfile(results, teamName, role, splitMode, windowSetting) {
+    let matches = splitMode === "venue"
+      ? results.filter((m) => (role === "home" ? m.home === teamName : m.away === teamName))
+      : results.filter((m) => m.home === teamName || m.away === teamName);
 
-    if (windowSetting === "10") {
-      matches = matches.slice(-10);
-    } else if (windowSetting === "5") {
-      matches = matches.slice(-5);
-    }
+    if (windowSetting === "10") matches = matches.slice(-10);
+    else if (windowSetting === "5") matches = matches.slice(-5);
 
-    let wonSum = 0;
-    let concSum = 0;
-    let h1WonSum = 0;
-    let h1ConcSum = 0;
-    let h2WonSum = 0;
-    let h2ConcSum = 0;
+    let forSum = 0;
+    let agSum = 0;
+    let h1For = 0;
+    let h1Ag = 0;
+    let h2For = 0;
+    let h2Ag = 0;
     let halfCount = 0;
 
     for (const m of matches) {
       const isHome = m.home === teamName;
-      const won = isHome ? m.hc : m.ac;
-      const conc = isHome ? m.ac : m.hc;
-      wonSum += won;
-      concSum += conc;
-
+      forSum += isHome ? m.hVal : m.aVal;
+      agSum += isHome ? m.aVal : m.hVal;
       if (m.h1h !== null && m.a1h !== null && m.h2h !== null && m.a2h !== null) {
-        h1WonSum += isHome ? m.h1h : m.a1h;
-        h1ConcSum += isHome ? m.a1h : m.h1h;
-        h2WonSum += isHome ? m.h2h : m.a2h;
-        h2ConcSum += isHome ? m.a2h : m.h2h;
+        h1For += isHome ? m.h1h : m.a1h;
+        h1Ag += isHome ? m.a1h : m.h1h;
+        h2For += isHome ? m.h2h : m.a2h;
+        h2Ag += isHome ? m.a2h : m.h2h;
         halfCount++;
       }
     }
@@ -744,13 +1222,13 @@
     const n = matches.length;
     return {
       n,
-      wonAvg: n > 0 ? wonSum / n : null,
-      concAvg: n > 0 ? concSum / n : null,
+      forAvg: n > 0 ? forSum / n : null,
+      agAvg: n > 0 ? agSum / n : null,
       halfCount,
-      h1WonAvg: halfCount > 0 ? h1WonSum / halfCount : null,
-      h1ConcAvg: halfCount > 0 ? h1ConcSum / halfCount : null,
-      h2WonAvg: halfCount > 0 ? h2WonSum / halfCount : null,
-      h2ConcAvg: halfCount > 0 ? h2ConcSum / halfCount : null,
+      h1ForAvg: halfCount > 0 ? h1For / halfCount : null,
+      h1AgAvg: halfCount > 0 ? h1Ag / halfCount : null,
+      h2ForAvg: halfCount > 0 ? h2For / halfCount : null,
+      h2AgAvg: halfCount > 0 ? h2Ag / halfCount : null,
     };
   }
 
@@ -779,15 +1257,15 @@
     };
   }
 
-  function calcExpectedPair(homeWon, homeConc, awayWon, awayConc, lgH, lgA, estimateStyle) {
+  function calcExpectedPair(homeFor, homeAg, awayFor, awayAg, lgH, lgA, estimateStyle) {
     let muH;
     let muA;
     if (estimateStyle === "adjusted") {
-      muH = lgH > 0 ? (homeWon * awayConc) / lgH : (homeWon + awayConc) / 2;
-      muA = lgA > 0 ? (awayWon * homeConc) / lgA : (awayWon + homeConc) / 2;
+      muH = lgH > 0 ? (homeFor * awayAg) / lgH : (homeFor + awayAg) / 2;
+      muA = lgA > 0 ? (awayFor * homeAg) / lgA : (awayFor + homeAg) / 2;
     } else {
-      muH = (homeWon + awayConc) / 2;
-      muA = (awayWon + homeConc) / 2;
+      muH = (homeFor + awayAg) / 2;
+      muA = (awayFor + homeAg) / 2;
     }
     return {
       muH: Math.max(0, muH),
@@ -796,15 +1274,15 @@
     };
   }
 
-  // Numerically stable log-space NB2 PMF via recurrence (alpha = 0 => Poisson)
+  // Log-space NB2 PMF recurrence (collapses smoothly to Poisson when alpha === 0)
   function computeNB2PMF(mu, alpha, minMaxT) {
     if (mu <= 0) {
       const probs = new Array(minMaxT + 1).fill(0);
       probs[0] = 1;
-      return { probs, maxT: minMaxT, variance: 0, sd: 0, sumP: 1 };
+      return { probs, maxT: minMaxT, variance: 0, sd: 0, sumP: 1, modelLabel: "Poisson (α = 0)" };
     }
 
-    const a = Math.max(0, alpha);
+    const a = alpha > 1e-6 ? alpha : 0;
     const variance = mu + a * mu * mu;
     const sd = Math.sqrt(variance);
     const maxT = Math.max(minMaxT, Math.ceil(mu + 6 * sd));
@@ -824,7 +1302,14 @@
 
     let sumP = 0;
     for (let t = 0; t <= maxT; t++) sumP += probs[t];
-    return { probs, maxT, variance, sd, sumP };
+    return {
+      probs,
+      maxT,
+      variance,
+      sd,
+      sumP,
+      modelLabel: a === 0 ? "Poisson fallback (α = 0)" : "NB2 (spread-aware)",
+    };
   }
 
   function computeLineProbabilities(probs, line) {
@@ -834,35 +1319,26 @@
       pUnder += probs[t];
     }
     pUnder = Math.max(0, Math.min(1, pUnder));
-    const pOver = Math.max(0, Math.min(1, 1 - pUnder));
-    return { pUnder, pOver };
+    return { pUnder, pOver: Math.max(0, Math.min(1, 1 - pUnder)) };
   }
 
-  // -------------------------------------------------------
-  // Sample Odds & Labeling Helpers
-  // -------------------------------------------------------
   function deriveSampleBookieOdds(pOver, pUnder) {
-    const vig = 1.055; // realistic ~5.5% bookmaker margin
-    const formatOdd = (p) => {
+    const vig = 1.055;
+    const fmt = (p) => {
       if (p <= 0.015) return 50.0;
       if (p >= 0.985) return 1.01;
-      const raw = 1 / (p * vig);
-      const clamped = Math.max(1.02, Math.min(50.0, raw));
-      return Number(clamped.toFixed(2));
+      return Number(Math.max(1.02, Math.min(50.0, 1 / (p * vig))).toFixed(2));
     };
-    return {
-      over: formatOdd(pOver),
-      under: formatOdd(pUnder),
-    };
+    return { over: fmt(pOver), under: fmt(pUnder) };
   }
 
-  function getOddsKey(forecast) {
-    return `${forecast.mode}|${forecast.leagueId}|${forecast.homeName}|${forecast.awayName}|${state.activeMarket}`;
+  function getOddsKey(forecast, scope) {
+    return `${forecast.mode}|${forecast.statMarket}|${forecast.leagueId}|${forecast.homeName}|${forecast.awayName}|${scope}`;
   }
 
-  function getOrInitMarketOdds(forecast, pmfResult) {
-    const key = getOddsKey(forecast);
-    const lines = MARKET_LINES[state.activeMarket];
+  function getOrInitMarketOdds(forecast, scope, pmfResult) {
+    const key = getOddsKey(forecast, scope);
+    const lines = STAT_MARKETS[forecast.statMarket].lines[scope];
     if (!state.sampleOddsCache.has(key)) {
       const generated = {};
       lines.forEach((line) => {
@@ -891,33 +1367,90 @@
     return "Wild";
   }
 
-  function buildTakeawaySentence(muH, muA, muT, homeName, awayName) {
-    const low = Math.floor(muT);
-    const high = Math.ceil(muT);
-    const rangeText = low === high ? `around ${low}` : `around ${low}–${high}`;
+  function buildTakeawaySentence(statMarket, muH, muA, muT, homeName, awayName) {
+    const cfg = STAT_MARKETS[statMarket];
+    const decimals = statMarket === "goals" || statMarket === "cards" ? 1 : 0;
+    const rangeText = decimals === 1
+      ? `around ${Math.max(0, muT - 0.5).toFixed(1)}–${(muT + 0.5).toFixed(1)}`
+      : (() => {
+          const low = Math.floor(muT);
+          const high = Math.ceil(muT);
+          return low === high ? `around ${low}` : `around ${low}–${high}`;
+        })();
 
     let tempo = "a steady";
-    if (muT >= 10.5) tempo = "a lively";
-    else if (muT <= 8.5) tempo = "a relatively quiet";
+    if (muT >= cfg.tempoHigh) tempo = "a lively";
+    else if (muT <= cfg.tempoLow) tempo = "a relatively quiet";
 
     const diff = muH - muA;
-    let lean = "with both sides sharing the corner count fairly evenly";
-    if (diff >= 1.8) lean = `with ${homeName} expected to carry most of the corner pressure`;
-    else if (diff >= 0.7) lean = `leaning slightly toward ${homeName}`;
-    else if (diff <= -1.8) lean = `with ${awayName} expected to carry most of the corner pressure`;
-    else if (diff <= -0.7) lean = `leaning slightly toward ${awayName}`;
+    let lean = `with both sides sharing the ${cfg.unit} count fairly evenly`;
+    if (diff >= cfg.leanDiffStrong) lean = `with ${homeName} projected to generate most of the ${cfg.unit}`;
+    else if (diff >= cfg.leanDiffMild) lean = `leaning slightly toward ${homeName}`;
+    else if (diff <= -cfg.leanDiffStrong) lean = `with ${awayName} projected to generate most of the ${cfg.unit}`;
+    else if (diff <= -cfg.leanDiffMild) lean = `leaning slightly toward ${awayName}`;
 
-    return `Expect ${tempo} match ${rangeText} corners, ${lean}.`;
+    return `Expect ${tempo} match ${rangeText} ${cfg.unit}, ${lean}.`;
+  }
+
+  // -------------------------------------------------------
+  // League Filtering (Market-at-top rule)
+  // -------------------------------------------------------
+  function leagueSupportsMarket(league, marketId) {
+    if (!league.enabled) return false;
+    if (state.verifiedMarketsByLeague.has(league.id)) {
+      return state.verifiedMarketsByLeague.get(league.id).includes(marketId);
+    }
+    if (Array.isArray(league.defaultMarkets)) {
+      return league.defaultMarkets.includes(marketId);
+    }
+    return true;
+  }
+
+  function getCompatibleLeagues(marketId) {
+    if (!state.config || !Array.isArray(state.config.leagues)) return [];
+    return state.config.leagues.filter((l) => leagueSupportsMarket(l, marketId));
+  }
+
+  function populateLeagueDropdown() {
+    if (!state.config) return;
+    const allEnabled = state.config.leagues.filter((l) => l.enabled);
+    const compatible = getCompatibleLeagues(state.activeStatMarket);
+    const hiddenCount = allEnabled.length - compatible.length;
+
+    els.leagueSelect.innerHTML = "";
+    compatible.forEach((l) => {
+      const opt = document.createElement("option");
+      opt.value = l.id;
+      opt.textContent = l.name;
+      els.leagueSelect.appendChild(opt);
+    });
+
+    if (hiddenCount > 0) {
+      els.leagueFilterNote.hidden = false;
+      els.leagueFilterNote.textContent = `${hiddenCount} league${hiddenCount === 1 ? "" : "s"} hidden (no ${STAT_MARKETS[state.activeStatMarket].label.toLowerCase()} data).`;
+    } else {
+      els.leagueFilterNote.hidden = true;
+    }
+
+    if (compatible.length > 0 && !compatible.some((l) => l.id === state.leagueId)) {
+      state.leagueId = compatible[0].id;
+    }
+    if (state.leagueId) {
+      els.leagueSelect.value = state.leagueId;
+    }
   }
 
   // -------------------------------------------------------
   // Forecast Computation
   // -------------------------------------------------------
   function computeCurrentForecast() {
-    const { settings } = state;
+    const statMarket = state.activeStatMarket;
+    const cfg = STAT_MARKETS[statMarket];
+    const s = state.settings;
+    const alphaOverrides = s.marketAlpha[statMarket] || { total: null, home: null, away: null };
 
-    if (settings.mode === "manual") {
-      const m = settings.manual;
+    if (s.mode === "manual") {
+      const m = s.manualByMarket[statMarket];
       const muPair = calcExpectedPair(
         m.homeWon,
         m.homeConc,
@@ -925,142 +1458,190 @@
         m.awayConc,
         m.lgHome,
         m.lgAway,
-        settings.estimateStyle
+        s.estimateStyle
       );
-
-      const seasonDefaults = { total: 0.03, home: 0.03, away: 0.03 };
+      const seasonDefaults = {
+        total: cfg.defaultAlpha,
+        home: cfg.defaultAlpha,
+        away: cfg.defaultAlpha,
+      };
       const activeAlphas = {
-        total: settings.marketAlpha.total !== null ? settings.marketAlpha.total : seasonDefaults.total,
-        home: settings.marketAlpha.home !== null ? settings.marketAlpha.home : seasonDefaults.home,
-        away: settings.marketAlpha.away !== null ? settings.marketAlpha.away : seasonDefaults.away,
+        total: alphaOverrides.total !== null ? alphaOverrides.total : seasonDefaults.total,
+        home: alphaOverrides.home !== null ? alphaOverrides.home : seasonDefaults.home,
+        away: alphaOverrides.away !== null ? alphaOverrides.away : seasonDefaults.away,
       };
 
       return {
         mode: "manual",
+        statMarket,
         leagueId: "manual",
         leagueName: "Custom Match",
-        homeName: m.homeName || "Home Side",
-        awayName: m.awayName || "Away Side",
+        homeName: s.manualNames.homeName || "Home Side",
+        awayName: s.manualNames.awayName || "Away Side",
         kickoffLabel: "",
         nH: null,
         nA: null,
         nRes: 0,
+        completedMatchesCount: 0,
+        leagueAvgH: m.lgHome,
+        leagueAvgA: m.lgAway,
+        definitionNote: statMarket === "cards" ? "Custom cards average" : "",
         muH: muPair.muH,
         muA: muPair.muA,
         muT: muPair.muT,
         seasonDefaults,
         activeAlphas,
         byHalf: null,
+        contextBadges: [],
+        weatherStatusText: statMarket === "corners" ? "Manual mode (no weather adj.)" : "Corners only",
         isEarlySample: false,
+        availableMarkets: STAT_MARKET_ORDER.slice(),
       };
     }
 
     const bundle = state.cache.get(state.leagueId);
-    if (!bundle || !state.homeTeam || !state.awayTeam) return null;
+    if (!bundle) return null;
+    const mData = bundle.marketData[statMarket];
+    if (!mData || !state.homeTeam || !state.awayTeam) return null;
 
-    const homeProfile = computeTeamCornerProfile(
-      bundle.results,
-      state.homeTeam,
-      "home",
-      settings.split,
-      settings.window
-    );
-    const awayProfile = computeTeamCornerProfile(
-      bundle.results,
-      state.awayTeam,
-      "away",
-      settings.split,
-      settings.window
-    );
+    const homeProfile = computeTeamProfile(mData.results, state.homeTeam, "home", s.split, s.window);
+    const awayProfile = computeTeamProfile(mData.results, state.awayTeam, "away", s.split, s.window);
 
-    const homeWon = homeProfile.wonAvg !== null ? homeProfile.wonAvg : bundle.leagueAvgH;
-    const homeConc = homeProfile.concAvg !== null ? homeProfile.concAvg : bundle.leagueAvgA;
-    const awayWon = awayProfile.wonAvg !== null ? awayProfile.wonAvg : bundle.leagueAvgA;
-    const awayConc = awayProfile.concAvg !== null ? awayProfile.concAvg : bundle.leagueAvgH;
+    const homeFor = homeProfile.forAvg !== null ? homeProfile.forAvg : mData.leagueAvgH;
+    const homeAg = homeProfile.agAvg !== null ? homeProfile.agAvg : mData.leagueAvgA;
+    const awayFor = awayProfile.forAvg !== null ? awayProfile.forAvg : mData.leagueAvgA;
+    const awayAg = awayProfile.agAvg !== null ? awayProfile.agAvg : mData.leagueAvgH;
 
     const muPair = calcExpectedPair(
-      homeWon,
-      homeConc,
-      awayWon,
-      awayConc,
-      bundle.leagueAvgH,
-      bundle.leagueAvgA,
-      settings.estimateStyle
+      homeFor,
+      homeAg,
+      awayFor,
+      awayAg,
+      mData.leagueAvgH,
+      mData.leagueAvgA,
+      s.estimateStyle
     );
 
-    const disp = getDispersionForBundle(bundle, settings.estimateStyle);
+    const disp = getDispersionForMarket(mData, s.estimateStyle);
     const seasonDefaults = {
       total: disp.alphaT,
       home: disp.alphaH,
       away: disp.alphaA,
     };
-
     const activeAlphas = {
-      total: settings.marketAlpha.total !== null ? settings.marketAlpha.total : seasonDefaults.total,
-      home: settings.marketAlpha.home !== null ? settings.marketAlpha.home : seasonDefaults.home,
-      away: settings.marketAlpha.away !== null ? settings.marketAlpha.away : seasonDefaults.away,
+      total: alphaOverrides.total !== null ? alphaOverrides.total : seasonDefaults.total,
+      home: alphaOverrides.home !== null ? alphaOverrides.home : seasonDefaults.home,
+      away: alphaOverrides.away !== null ? alphaOverrides.away : seasonDefaults.away,
     };
 
-    // Optional By Half calculation
     let byHalf = null;
-    if (homeProfile.halfCount >= 1 && awayProfile.halfCount >= 1) {
-      const lgHalf = computeLeagueHalfAverages(bundle.results);
+    if ((statMarket === "corners" || statMarket === "goals") && homeProfile.halfCount >= 1 && awayProfile.halfCount >= 1) {
+      const lgHalf = computeLeagueHalfAverages(mData.results);
       if (lgHalf) {
-        const h1Pair = calcExpectedPair(
-          homeProfile.h1WonAvg,
-          homeProfile.h1ConcAvg,
-          awayProfile.h1WonAvg,
-          awayProfile.h1ConcAvg,
-          lgHalf.avg1hH,
-          lgHalf.avg1hA,
-          settings.estimateStyle
-        );
-        const h2Pair = calcExpectedPair(
-          homeProfile.h2WonAvg,
-          homeProfile.h2ConcAvg,
-          awayProfile.h2WonAvg,
-          awayProfile.h2ConcAvg,
-          lgHalf.avg2hH,
-          lgHalf.avg2hA,
-          settings.estimateStyle
-        );
-        byHalf = { h1: h1Pair, h2: h2Pair };
+        byHalf = {
+          h1: calcExpectedPair(homeProfile.h1ForAvg, homeProfile.h1AgAvg, awayProfile.h1ForAvg, awayProfile.h1AgAvg, lgHalf.avg1hH, lgHalf.avg1hA, s.estimateStyle),
+          h2: calcExpectedPair(homeProfile.h2ForAvg, homeProfile.h2AgAvg, awayProfile.h2ForAvg, awayProfile.h2AgAvg, lgHalf.avg2hH, lgHalf.avg2hA, s.estimateStyle),
+        };
       }
     }
 
     let kickoffLabel = "";
-    let fx = null;
+    let fxDateIso = "";
     if (state.selectedFixtureKey) {
-      fx = bundle.fixtures.find((f) => f.key === state.selectedFixtureKey);
+      const fx = bundle.fixtures.find((f) => f.key === state.selectedFixtureKey);
       if (fx && fx.home === state.homeTeam && fx.away === state.awayTeam) {
         kickoffLabel = fx.localLabel;
+        fxDateIso = fx.dateIso;
       }
     }
-    const fxDate = fx ? (fx.date || "") : "";
-    const ctx = getMatchContextAdjustment(fxDate, state.homeTeam, state.awayTeam);
-    const adjMuH = muPair.muH * ctx.multiplier;
-    const adjMuA = muPair.muA * ctx.multiplier;
-    const adjMuT = muPair.muT * ctx.multiplier;
+
+    // Weather and match context apply strictly to Corners
+    let multiplier = 1;
+    let contextBadges = [];
+    let weatherStatusText = "Corners only";
+    if (cfg.weatherEligible) {
+      const ctxInfo = getCornersContextInfo(fxDateIso, state.homeTeam, state.awayTeam, bundle.league);
+      multiplier = ctxInfo.multiplier;
+      contextBadges = ctxInfo.badges;
+      weatherStatusText = ctxInfo.weatherStatusText;
+    }
+
     return {
       mode: "live",
+      statMarket,
       leagueId: bundle.league.id,
       leagueName: bundle.league.name,
       homeName: state.homeTeam,
       awayName: state.awayTeam,
       kickoffLabel,
+      dateIso: fxDateIso,
       nH: homeProfile.n,
       nA: awayProfile.n,
       nRes: disp.nRes,
-      completedMatchesCount: bundle.results.length,
-      muH: adjMuH,
-      muA: adjMuA,
-      muT: adjMuT,
-contextNote: ctx.note,
+      completedMatchesCount: mData.results.length,
+      leagueAvgH: mData.leagueAvgH,
+      leagueAvgA: mData.leagueAvgA,
+      definitionNote: mData.definitionNote,
+      muH: muPair.muH * multiplier,
+      muA: muPair.muA * multiplier,
+      muT: muPair.muT * multiplier,
       seasonDefaults,
       activeAlphas,
       byHalf,
+      contextBadges,
+      weatherStatusText,
       isEarlySample: homeProfile.n < 5 || awayProfile.n < 5,
+      availableMarkets: bundle.availableMarkets,
     };
+  }
+
+  function computeBestPlayablePick(forecast, scope = "total") {
+    const cfg = STAT_MARKETS[forecast.statMarket];
+    const mu = scope === "total" ? forecast.muT : scope === "home" ? forecast.muH : forecast.muA;
+    const alpha = forecast.activeAlphas[scope];
+    const pmf = computeNB2PMF(mu, alpha, cfg.minMaxT[scope]);
+    const pool = scope === "total" ? cfg.playableTotal : cfg.lines[scope];
+
+    const candidates = [];
+    pool.forEach((line) => {
+      const { pOver, pUnder } = computeLineProbabilities(pmf.probs, line);
+      const marketName = scope === "total" ? cfg.label : `${scope === "home" ? forecast.homeName : forecast.awayName} ${cfg.label}`;
+      candidates.push({
+        label: `Over ${line} ${marketName}`,
+        line,
+        side: "Over",
+        prob: pOver,
+        fair: pOver > 0.001 ? 1 / pOver : null,
+      });
+      candidates.push({
+        label: `Under ${line} ${marketName}`,
+        line,
+        side: "Under",
+        prob: pUnder,
+        fair: pUnder > 0.001 ? 1 / pUnder : null,
+      });
+    });
+
+    candidates.sort((a, b) => b.prob - a.prob);
+    const top = candidates[0] || null;
+    if (!top) return null;
+    return {
+      ...top,
+      isStrong: top.prob >= 0.7,
+      displayLine: top.prob >= 0.7 ? top.label : `Lean: ${top.label}`,
+      displayMeta: `${(top.prob * 100).toFixed(1)}% chance${top.fair ? ` · Fair ${top.fair.toFixed(2)}` : ""}`,
+    };
+  }
+
+  function getActiveScopeMeta(forecast) {
+    const scope = state.activeScope;
+    const cfg = STAT_MARKETS[forecast.statMarket];
+    const mu = scope === "total" ? forecast.muT : scope === "home" ? forecast.muH : forecast.muA;
+    const alpha = forecast.activeAlphas[scope];
+    const minMaxT = cfg.minMaxT[scope];
+    const shortLabel = scope === "total" ? "Match Total" : scope === "home" ? forecast.homeName : forecast.awayName;
+    const fullLabel = `${shortLabel} ${cfg.label}`;
+    return { scope, cfg, mu, alpha, minMaxT, shortLabel, fullLabel };
   }
 
   // -------------------------------------------------------
@@ -1073,62 +1654,72 @@ contextNote: ctx.note,
 
     if (!forecast) {
       els.matchupHeadline.textContent = "Select two teams";
-      els.matchupSubline.textContent = "Waiting for league data…";
+      els.matchupSubline.textContent = "Loading current season match records…";
       els.heroTotalNumber.textContent = "—";
       els.splitHomeVal.textContent = "—";
       els.splitAwayVal.textContent = "—";
       els.takeawaySentence.textContent = "";
-      els.byHalfCard.hidden = true; 
-      const qpCard = document.getElementById('quadrant-pick-card');
-      if (qpCard) qpCard.hidden = true;
-
-      renderSavedMatchups();
+      els.contextBadgeRow.hidden = true;
+      els.byHalfCard.hidden = true;
+      els.quadrantPickCard.hidden = true;
+      renderSavedUI();
       return;
     }
 
     renderHeroCard(forecast);
     renderMarketArea(forecast);
-    renderSavedMatchups();
+    renderLeagueDataPanel(forecast);
     renderTechnicalDiagnostics(forecast);
+    renderSavedUI();
   }
 
   function renderHeroCard(forecast) {
-    els.heroLeagueKicker.textContent =
-      forecast.mode === "manual" ? "MANUAL FORECAST" : `${forecast.leagueName.toUpperCase()} · CORNER OUTLOOK`;
+    const cfg = STAT_MARKETS[forecast.statMarket];
+    const defTag = forecast.definitionNote ? ` · ${forecast.definitionNote}` : "";
+    els.heroLeagueKicker.textContent = forecast.mode === "manual"
+      ? `MANUAL ${cfg.label.toUpperCase()} FORECAST`
+      : `${forecast.leagueName.toUpperCase()} · ${cfg.label.toUpperCase()} OUTLOOK${defTag.toUpperCase()}`;
     els.heroModePill.hidden = forecast.mode !== "manual";
 
     els.matchupHeadline.textContent = `${forecast.homeName} vs. ${forecast.awayName}`;
 
     if (forecast.mode === "manual") {
-  els.matchupSubline.textContent = "Custom team & league averages";
-} else {
-  const isVenue = state.settings.split === "venue";
-  const splitTxt = isVenue ? "home/away split" : "all games";
-  const homeLabel = isVenue ? "home games" : "games";
-  const awayLabel = isVenue ? "away games" : "games";
-  const sampleTxt = `${forecast.homeName} (${forecast.nH} ${homeLabel}) · ${forecast.awayName} (${forecast.nA} ${awayLabel}) · ${splitTxt}`;
-  els.matchupSubline.textContent = forecast.kickoffLabel
-    ? `${forecast.kickoffLabel} · ${sampleTxt}`
-    : sampleTxt;
-       if (forecast.contextNote) {
-        els.matchupSubline.textContent += ` · ${forecast.contextNote}`;
-      }
-}
+      els.matchupSubline.textContent = `Custom team & league ${cfg.unit} averages`;
+    } else {
+      const isVenue = state.settings.split === "venue";
+      const splitTxt = isVenue ? "home/away split" : "all games";
+      const homeLbl = isVenue ? "home games" : "games";
+      const awayLbl = isVenue ? "away games" : "games";
+      const sampleTxt = `${forecast.homeName} (${forecast.nH} ${homeLbl}) · ${forecast.awayName} (${forecast.nA} ${awayLbl}) · ${splitTxt}`;
+      els.matchupSubline.textContent = forecast.kickoffLabel ? `${forecast.kickoffLabel} · ${sampleTxt}` : sampleTxt;
+    }
+
+    if (forecast.contextBadges.length > 0) {
+      els.contextBadgeRow.hidden = false;
+      els.contextBadgeRow.innerHTML = forecast.contextBadges
+        .map((b) => `<span class="context-badge ${b.cls}">${escapeHtml(b.text)}</span>`)
+        .join("");
+    } else {
+      els.contextBadgeRow.hidden = true;
+      els.contextBadgeRow.innerHTML = "";
+    }
 
     els.earlySampleBanner.hidden = !forecast.isEarlySample;
 
     els.heroTotalNumber.textContent = forecast.muT.toFixed(1);
+    els.heroTotalUnit.textContent = cfg.unit;
     els.splitHomeName.textContent = forecast.homeName;
     els.splitAwayName.textContent = forecast.awayName;
     els.splitHomeVal.textContent = forecast.muH.toFixed(1);
     els.splitAwayVal.textContent = forecast.muA.toFixed(1);
 
-    const totalPos = forecast.muH + forecast.muA;
-    const homePct = totalPos > 0 ? (forecast.muH / totalPos) * 100 : 50;
+    const sum = forecast.muH + forecast.muA;
+    const homePct = sum > 0 ? (forecast.muH / sum) * 100 : 50;
     els.splitBarHome.style.width = `${homePct.toFixed(1)}%`;
     els.splitBarAway.style.width = `${(100 - homePct).toFixed(1)}%`;
 
     els.takeawaySentence.textContent = buildTakeawaySentence(
+      forecast.statMarket,
       forecast.muH,
       forecast.muA,
       forecast.muT,
@@ -1136,8 +1727,28 @@ contextNote: ctx.note,
       forecast.awayName
     );
 
+    // Quadrant Pick + Save action always visible for valid forecast
+    const pick = computeBestPlayablePick(forecast, state.activeScope);
+    els.quadrantPickCard.hidden = false;
+    if (pick) {
+      els.quadrantPickLabel.textContent = state.activeScope === "total"
+        ? `THE QUADRANT PICK · ${cfg.label.toUpperCase()}`
+        : `TOP ${cfg.label.toUpperCase()} LEAN · ${state.activeScope === "home" ? forecast.homeName.toUpperCase() : forecast.awayName.toUpperCase()}`;
+      els.quadrantPickLine.textContent = pick.displayLine;
+      els.quadrantPickMeta.textContent = pick.displayMeta;
+    } else {
+      els.quadrantPickLine.textContent = "—";
+      els.quadrantPickMeta.textContent = "";
+    }
+
+    const savedAlready = isCurrentMatchSaved(forecast);
+    els.saveMatchBtn.classList.toggle("is-saved", savedAlready);
+    els.saveMatchLabel.textContent = savedAlready ? "Saved" : "Save to Compare";
+
     if (forecast.byHalf) {
       els.byHalfCard.hidden = false;
+      els.byHalfKicker.textContent = `BY HALF (${cfg.label.toUpperCase()})`;
+      els.byHalfNote.textContent = `Expected 1st & 2nd half ${cfg.unit}`;
       els.half1hTotal.textContent = forecast.byHalf.h1.muT.toFixed(1);
       els.half1hSplit.textContent = `${forecast.homeName} ${forecast.byHalf.h1.muH.toFixed(1)} · ${forecast.awayName} ${forecast.byHalf.h1.muA.toFixed(1)}`;
       els.half2hTotal.textContent = forecast.byHalf.h2.muT.toFixed(1);
@@ -1145,78 +1756,58 @@ contextNote: ctx.note,
     } else {
       els.byHalfCard.hidden = true;
     }
-
-    // Update Save button status
-    const savedAlready = isCurrentMatchSaved(forecast);
-    els.saveMatchBtn.classList.toggle("is-saved", savedAlready);
-    els.saveMatchLabel.textContent = savedAlready ? "Saved" : "Save to Compare";
-  }
-
-  function getActiveMarketMeta(forecast) {
-    const market = state.activeMarket;
-    const mu = market === "total" ? forecast.muT : market === "home" ? forecast.muH : forecast.muA;
-    const alpha = forecast.activeAlphas[market];
-    const seasonDefaultAlpha = forecast.seasonDefaults[market];
-    const minMaxT = market === "total" ? 30 : 18;
-    const label =
-      market === "total"
-        ? "Match Total Corners"
-        : market === "home"
-        ? `${forecast.homeName} Corners`
-        : `${forecast.awayName} Corners`;
-    const shortLabel =
-      market === "total" ? "Match Total" : market === "home" ? forecast.homeName : forecast.awayName;
-
-    return { market, mu, alpha, seasonDefaultAlpha, minMaxT, label, shortLabel };
   }
 
   function renderMarketArea(forecast) {
-    const meta = getActiveMarketMeta(forecast);
+    const meta = getActiveScopeMeta(forecast);
     const pmfModel = computeNB2PMF(meta.mu, meta.alpha, meta.minMaxT);
     const pmfSimple = computeNB2PMF(meta.mu, 0, meta.minMaxT);
 
-    // Update Tabs
+    // Update Scope Tabs
     els.tabTotal.textContent = "Match Total";
-    els.tabHome.textContent = forecast.homeName || "Home Team";
-    els.tabAway.textContent = forecast.awayName || "Away Team";
-
+    els.tabHome.textContent = forecast.homeName || "Home";
+    els.tabAway.textContent = forecast.awayName || "Away";
     [
       [els.tabTotal, "total"],
       [els.tabHome, "home"],
       [els.tabAway, "away"],
-    ].forEach(([btn, key]) => {
-      const active = state.activeMarket === key;
+    ].forEach(([btn, sc]) => {
+      const active = state.activeScope === sc;
       btn.classList.toggle("is-active", active);
       btn.setAttribute("aria-selected", active ? "true" : "false");
     });
 
-    els.chartMarketTitle.textContent = `${meta.label} (${meta.mu.toFixed(1)} expected)`;
-    els.tableMarketTitle.textContent = `${meta.shortLabel} Lines`;
+    els.tableMarketTitle.textContent = `${meta.fullLabel} Lines`;
+    els.chartMarketTitle.textContent = `${meta.fullLabel} (${meta.mu.toFixed(1)} projected)`;
+    els.chartSummaryMeta.textContent = `${meta.mu.toFixed(1)} avg`;
 
-    // Slider UI sync
     const clampedSlider = Math.min(0.3, Math.max(0, meta.alpha));
     els.unpredictabilitySlider.value = clampedSlider.toFixed(3);
-    els.sliderMarketLabel.textContent = meta.shortLabel;
+    els.sliderMarketLabel.textContent = meta.fullLabel;
 
-    const unpredLabel = getUnpredictabilityLabel(meta.alpha);
-    const isCustomAlpha = state.settings.marketAlpha[meta.market] !== null;
+    const unpredLabel = meta.alpha < 1e-6 ? "Steady (Poisson)" : getUnpredictabilityLabel(meta.alpha);
+    const isCustomAlpha = state.settings.marketAlpha[forecast.statMarket][meta.scope] !== null;
     els.unpredictabilityBadge.textContent = isCustomAlpha ? `${unpredLabel} (Custom)` : unpredLabel;
-    els.tableUnpredictabilityNote.textContent = `Unpredictability: ${unpredLabel}`;
+    els.tableUnpredictabilityNote.textContent = `Spread: ${unpredLabel}`;
+    els.earlyLeagueUnpredictabilityNote.hidden = forecast.mode !== "live" || forecast.completedMatchesCount >= 30;
 
-    els.earlyLeagueUnpredictabilityNote.hidden =
-      forecast.mode !== "live" || forecast.completedMatchesCount >= 30;
+    // Ensure selected line exists in current market/scope
+    const allLines = meta.cfg.lines[meta.scope];
+    let activeLine = state.selectedLine[forecast.statMarket][meta.scope];
+    if (!allLines.includes(activeLine)) {
+      activeLine = meta.cfg.defaultLine[meta.scope];
+      state.selectedLine[forecast.statMarket][meta.scope] = activeLine;
+    }
 
-    // Render Line Pills
-    const lines = MARKET_LINES[meta.market];
-    const activeLine = state.selectedLine[meta.market];
+    // Chart Line Pills
     els.linePills.innerHTML = "";
-    lines.forEach((line) => {
+    allLines.forEach((line) => {
       const btn = document.createElement("button");
       btn.type = "button";
       btn.className = "line-pill" + (line === activeLine ? " is-active" : "");
       btn.textContent = String(line);
       btn.addEventListener("click", () => {
-        state.selectedLine[meta.market] = line;
+        state.selectedLine[forecast.statMarket][meta.scope] = line;
         renderMarketArea(forecast);
       });
       els.linePills.appendChild(btn);
@@ -1225,20 +1816,182 @@ contextNote: ctx.note,
     els.legendLineUnder.textContent = String(activeLine);
     els.legendLineOver.textContent = String(activeLine);
     els.legendSimpleItem.hidden = !state.settings.showSimpleComparison;
-  if (meta.market === "total" && pmfModel && Array.isArray(pmfModel.probs)) {
-    const linesArray = [7.5, 8.5, 9.5, 10.5, 11.5, 12.5].map((line) => {
-      let pUnder = 0;
-      for (let k = 0; k <= Math.floor(line) && k < pmfModel.probs.length; k++) {
-        pUnder += pmfModel.probs[k];
-      }
-      pUnder = Math.max(0, Math.min(1, pUnder));
-      return { line, pUnder, pOver: 1 - pUnder };
-    });
-    updateQuadrantPick(linesArray);
+
+    renderLinesTable(forecast, pmfModel, pmfSimple, activeLine, meta, allLines);
+    renderChart(pmfModel, pmfSimple, activeLine, meta);
   }
 
-    renderChart(pmfModel, pmfSimple, activeLine, meta);
-    renderLinesTable(forecast, pmfModel, pmfSimple, activeLine, meta);
+  function evaluateOddsRow(prob, oddsStr, minEdgePct) {
+    const trimmed = String(oddsStr || "").trim();
+    if (trimmed === "") return { valid: false, isGood: false, badge: "—" };
+    const odds = Number(trimmed);
+    if (!Number.isFinite(odds) || odds <= 1.0) return { valid: false, isGood: false, badge: "—" };
+    const edgePct = (prob * odds - 1) * 100;
+    if (edgePct > minEdgePct && edgePct > 0) {
+      return { valid: true, edgePct, isGood: true, badge: `+${edgePct.toFixed(1)}%` };
+    }
+    return { valid: true, edgePct, isGood: false, badge: "Pass" };
+  }
+
+  function getVisibleLines(allLines, mu, activeLine) {
+    if (state.showAllLines || allLines.length <= 5) {
+      return allLines;
+    }
+    // Keep 5 closest lines to projected mean (and always keep activeLine visible)
+    const ranked = allLines
+      .map((line) => ({ line, dist: Math.abs(line - mu) }))
+      .sort((a, b) => a.dist - b.dist)
+      .slice(0, 5)
+      .map((item) => item.line);
+    if (!ranked.includes(activeLine)) {
+      ranked.push(activeLine);
+    }
+    return allLines.filter((l) => ranked.includes(l));
+  }
+
+  function renderLinesTable(forecast, pmfModel, pmfSimple, activeLine, meta, allLines) {
+    const showFair = state.settings.showFairOdds;
+    const showBookie = state.settings.showBookieOdds;
+    const showSimple = state.settings.showSimpleComparison;
+
+    els.linesTable.querySelectorAll(".col-fair").forEach((c) => { c.hidden = !showFair; });
+    els.linesTable.querySelectorAll(".col-bookie").forEach((c) => { c.hidden = !showBookie; });
+    els.linesTable.querySelectorAll(".col-simple").forEach((c) => { c.hidden = !showSimple; });
+
+    const { key: oddsKey, merged: oddsMap } = getOrInitMarketOdds(forecast, meta.scope, pmfModel);
+    const minEdge = state.settings.minEdgePct;
+    const visibleLines = getVisibleLines(allLines, meta.mu, activeLine);
+
+    if (allLines.length > 5) {
+      els.toggleAllLinesBtn.hidden = false;
+      els.toggleAllLinesBtn.textContent = state.showAllLines
+        ? "Show closest 5 lines"
+        : `Show all ${allLines.length} lines`;
+    } else {
+      els.toggleAllLinesBtn.hidden = true;
+    }
+
+    els.linesTbody.innerHTML = "";
+
+    visibleLines.forEach((line) => {
+      const { pOver, pUnder } = computeLineProbabilities(pmfModel.probs, line);
+      const { pOver: sOver } = computeLineProbabilities(pmfSimple.probs, line);
+
+      const tr = document.createElement("tr");
+      if (line === activeLine) tr.classList.add("is-line-selected");
+
+      // Line button
+      const tdLine = document.createElement("td");
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "row-line-btn";
+      btn.textContent = String(line);
+      btn.addEventListener("click", () => {
+        state.selectedLine[forecast.statMarket][meta.scope] = line;
+        renderMarketArea(forecast);
+      });
+      tdLine.appendChild(btn);
+      tr.appendChild(tdLine);
+
+      // Over %
+      const tdOver = document.createElement("td");
+      tdOver.className = "prob-cell-over";
+      tdOver.textContent = `${(pOver * 100).toFixed(1)}%`;
+      tr.appendChild(tdOver);
+
+      // Over Fair
+      if (showFair) {
+        const tdOFair = document.createElement("td");
+        tdOFair.className = "fair-cell";
+        tdOFair.textContent = pOver > 0.001 ? (1 / pOver).toFixed(2) : "—";
+        tr.appendChild(tdOFair);
+      }
+
+      // Under %
+      const tdUnder = document.createElement("td");
+      tdUnder.className = "prob-cell-under";
+      tdUnder.textContent = `${(pUnder * 100).toFixed(1)}%`;
+      tr.appendChild(tdUnder);
+
+      // Under Fair
+      if (showFair) {
+        const tdUFair = document.createElement("td");
+        tdUFair.className = "fair-cell";
+        tdUFair.textContent = pUnder > 0.001 ? (1 / pUnder).toFixed(2) : "—";
+        tr.appendChild(tdUFair);
+      }
+
+      // vs Simple (Poisson baseline diff on Over side)
+      if (showSimple) {
+        const tdSimple = document.createElement("td");
+        const diffPts = (pOver - sOver) * 100;
+        const sign = diffPts >= 0 ? "+" : "";
+        tdSimple.className = "fair-cell";
+        tdSimple.textContent = `${sign}${diffPts.toFixed(1)} pts`;
+        tr.appendChild(tdSimple);
+      }
+
+      // Bookie Odds & Edge (stacked O / U compact input pair)
+      if (showBookie) {
+        const tdBookie = document.createElement("td");
+        const wrap = document.createElement("div");
+        wrap.className = "bookie-pair-wrap";
+
+        [
+          { sideKey: "over", sideCode: "O", prob: pOver },
+          { sideKey: "under", sideCode: "U", prob: pUnder },
+        ].forEach(({ sideKey, sideCode, prob }) => {
+          const row = document.createElement("div");
+          row.className = "bookie-line-row";
+          const lbl = document.createElement("span");
+          lbl.className = "bookie-side-lbl";
+          lbl.textContent = sideCode;
+
+          const inp = document.createElement("input");
+          inp.type = "number";
+          inp.step = "0.01";
+          inp.min = "1.01";
+          inp.inputMode = "decimal";
+          inp.className = "odds-input";
+          inp.setAttribute("aria-label", `${meta.shortLabel} ${sideCode === "O" ? "Over" : "Under"} ${line} odds`);
+          inp.value = oddsMap[line][sideKey];
+
+          const verdict = document.createElement("span");
+          const paintVerdict = (val) => {
+            const r = evaluateOddsRow(prob, val, minEdge);
+            if (!r.valid) {
+              verdict.className = "verdict-pass";
+              verdict.textContent = "—";
+            } else if (r.isGood) {
+              verdict.className = "verdict-badge verdict-good";
+              verdict.textContent = r.badge;
+            } else {
+              verdict.className = "verdict-pass";
+              verdict.textContent = "Pass";
+            }
+          };
+          paintVerdict(inp.value);
+
+          inp.addEventListener("input", () => {
+            const userSet = state.bookieOddsUser.get(oddsKey) || {};
+            if (!userSet[line]) userSet[line] = {};
+            userSet[line][sideKey] = inp.value;
+            state.bookieOddsUser.set(oddsKey, userSet);
+            paintVerdict(inp.value);
+          });
+
+          row.appendChild(lbl);
+          row.appendChild(inp);
+          row.appendChild(verdict);
+          wrap.appendChild(row);
+        });
+
+        tdBookie.appendChild(wrap);
+        tr.appendChild(tdBookie);
+      }
+
+      els.linesTbody.appendChild(tr);
+    });
   }
 
   function renderChart(pmfModel, pmfSimple, activeLine, meta) {
@@ -1255,7 +2008,7 @@ contextNote: ctx.note,
     const plotW = W - padL - padR;
     const plotH = H - padT - padB;
 
-    const nBars = pmfModel.probs.length; // 0 .. maxT
+    const nBars = pmfModel.probs.length;
     let maxP = 0.05;
     for (let i = 0; i < nBars; i++) {
       if (pmfModel.probs[i] > maxP) maxP = pmfModel.probs[i];
@@ -1263,48 +2016,42 @@ contextNote: ctx.note,
         maxP = pmfSimple.probs[i];
       }
     }
-    const yMax = Math.min(1, Math.ceil((maxP * 1.15) * 20) / 20);
-
+    const yMax = Math.min(1, Math.ceil(maxP * 1.15 * 20) / 20);
     const svgNS = "http://www.w3.org/2000/svg";
-    const createEl = (tag, attrs) => {
-      const el = document.createElementNS(svgNS, tag);
-      for (const [k, v] of Object.entries(attrs)) el.setAttribute(k, String(v));
-      return el;
+    const el = (tag, attrs) => {
+      const node = document.createElementNS(svgNS, tag);
+      for (const [k, v] of Object.entries(attrs)) node.setAttribute(k, String(v));
+      return node;
     };
 
-    // Horizontal gridlines
-    const yTicks = 4;
-    for (let i = 0; i <= yTicks; i++) {
-      const val = (yMax * i) / yTicks;
+    for (let i = 0; i <= 4; i++) {
+      const val = (yMax * i) / 4;
       const y = padT + plotH - (val / yMax) * plotH;
-      svg.appendChild(
-        createEl("line", {
-          x1: padL,
-          y1: y,
-          x2: W - padR,
-          y2: y,
-          stroke: i === 0 ? "#171715" : "#E3DDD1",
-          "stroke-width": i === 0 ? 1.2 : 1,
-        })
-      );
-      const label = createEl("text", {
+      svg.appendChild(el("line", {
+        x1: padL,
+        y1: y,
+        x2: W - padR,
+        y2: y,
+        stroke: i === 0 ? "#171715" : "#E3DDD1",
+        "stroke-width": i === 0 ? 1.2 : 1,
+      }));
+      const txt = el("text", {
         x: padL - 6,
         y: y + 4,
         "text-anchor": "end",
         "font-size": "11",
         fill: "#645F55",
-        "font-family": "-apple-system, BlinkMacSystemFont, sans-serif",
       });
-      label.textContent = `${Math.round(val * 100)}%`;
-      svg.appendChild(label);
+      txt.textContent = `${Math.round(val * 100)}%`;
+      svg.appendChild(txt);
     }
 
     const barSlotW = plotW / nBars;
     const barW = Math.max(3, barSlotW * 0.72);
     const barGap = (barSlotW - barW) / 2;
-
-    // Bars
     const floorLine = Math.floor(activeLine);
+    const step = nBars > 36 ? 6 : nBars > 26 ? 5 : nBars > 16 ? 3 : 1;
+
     for (let t = 0; t < nBars; t++) {
       const p = pmfModel.probs[t];
       const barH = Math.max(0, (p / yMax) * plotH);
@@ -1312,33 +2059,28 @@ contextNote: ctx.note,
       const y = padT + plotH - barH;
       const isUnder = t <= floorLine;
 
-      const rect = createEl("rect", {
+      svg.appendChild(el("rect", {
         x: x.toFixed(2),
         y: y.toFixed(2),
         width: barW.toFixed(2),
         height: barH.toFixed(2),
-        fill: isUnder ? "#B34735" : "#1D5B3E",
+        fill: isUnder ? "#B34735" : "#145B3E",
         "fill-opacity": isUnder ? "0.72" : "0.92",
-      });
-      svg.appendChild(rect);
+      }));
 
-      // X-axis tick labels (adaptive step so labels never collide)
-      const step = nBars > 28 ? 5 : nBars > 20 ? 3 : 2;
       if (t % step === 0 || t === nBars - 1) {
-        const xLabel = createEl("text", {
+        const xLbl = el("text", {
           x: (padL + (t + 0.5) * barSlotW).toFixed(2),
           y: H - 12,
           "text-anchor": "middle",
           "font-size": "11",
           fill: "#645F55",
-          "font-family": "-apple-system, BlinkMacSystemFont, sans-serif",
         });
-        xLabel.textContent = String(t);
-        svg.appendChild(xLabel);
+        xLbl.textContent = String(t);
+        svg.appendChild(xLbl);
       }
     }
 
-    // Optional Simple Baseline overlay (dashed line + small markers)
     if (state.settings.showSimpleComparison) {
       let pathD = "";
       for (let t = 0; t < nBars; t++) {
@@ -1347,73 +2089,42 @@ contextNote: ctx.note,
         const cy = padT + plotH - (pS / yMax) * plotH;
         pathD += (t === 0 ? "M" : "L") + `${cx.toFixed(2)},${cy.toFixed(2)} `;
       }
-      svg.appendChild(
-        createEl("path", {
-          d: pathD.trim(),
-          fill: "none",
-          stroke: "#645F55",
-          "stroke-width": "1.6",
-          "stroke-dasharray": "3 3",
-        })
-      );
-      for (let t = 0; t < nBars; t++) {
-        const pS = t < pmfSimple.probs.length ? pmfSimple.probs[t] : 0;
-        const cx = padL + (t + 0.5) * barSlotW;
-        const cy = padT + plotH - (pS / yMax) * plotH;
-        svg.appendChild(
-          createEl("circle", {
-            cx: cx.toFixed(2),
-            cy: cy.toFixed(2),
-            r: "2.1",
-            fill: "#FDFBF7",
-            stroke: "#645F55",
-            "stroke-width": "1.2",
-          })
-        );
-      }
+      svg.appendChild(el("path", {
+        d: pathD.trim(),
+        fill: "none",
+        stroke: "#645F55",
+        "stroke-width": "1.6",
+        "stroke-dasharray": "3 3",
+      }));
     }
 
-    // Threshold vertical dashed line at activeLine
     if (activeLine >= 0 && activeLine <= nBars - 1) {
-      const thresholdX = padL + (activeLine + 0.5) * barSlotW;
-      svg.appendChild(
-        createEl("line", {
-          x1: thresholdX.toFixed(2),
-          y1: padT - 4,
-          x2: thresholdX.toFixed(2),
-          y2: padT + plotH,
-          stroke: "#171715",
-          "stroke-width": "1.6",
-          "stroke-dasharray": "5 4",
-        })
-      );
-      const badgeW = 64;
-      const clampedX = Math.max(padL, Math.min(W - padR - badgeW, thresholdX - badgeW / 2));
-      svg.appendChild(
-        createEl("rect", {
-          x: clampedX.toFixed(2),
-          y: 2,
-          width: badgeW,
-          height: 18,
-          fill: "#171715",
-          rx: 2,
-        })
-      );
-      const lineText = createEl("text", {
-        x: (clampedX + badgeW / 2).toFixed(2),
+      const tx = padL + (activeLine + 0.5) * barSlotW;
+      svg.appendChild(el("line", {
+        x1: tx.toFixed(2),
+        y1: padT - 4,
+        x2: tx.toFixed(2),
+        y2: padT + plotH,
+        stroke: "#171715",
+        "stroke-width": "1.6",
+        "stroke-dasharray": "5 4",
+      }));
+      const bw = 64;
+      const clampedX = Math.max(padL, Math.min(W - padR - bw, tx - bw / 2));
+      svg.appendChild(el("rect", { x: clampedX.toFixed(2), y: 2, width: bw, height: 18, fill: "#171715", rx: 4 }));
+      const badge = el("text", {
+        x: (clampedX + bw / 2).toFixed(2),
         y: 14,
         "text-anchor": "middle",
         "font-size": "11",
         "font-weight": "700",
-        fill: "#FDFBF7",
-        "font-family": "-apple-system, BlinkMacSystemFont, sans-serif",
+        fill: "#FFFFFF",
       });
-      lineText.textContent = `Line ${activeLine}`;
-      svg.appendChild(lineText);
+      badge.textContent = `Line ${activeLine}`;
+      svg.appendChild(badge);
     }
 
-    // Interactive invisible hit zones per bar (supports mouse hover & mobile tap)
-    const highlightRect = createEl("rect", {
+    const highlight = el("rect", {
       x: 0,
       y: padT,
       width: barSlotW.toFixed(2),
@@ -1423,48 +2134,35 @@ contextNote: ctx.note,
       visibility: "hidden",
       "pointer-events": "none",
     });
-    svg.appendChild(highlightRect);
+    svg.appendChild(highlight);
 
-        const showTipForBar = (t) => {
+    const showTip = (t) => {
       const p = pmfModel.probs[t];
-      const pSimple = t < pmfSimple.probs.length ? pmfSimple.probs[t] : 0;
       const isUnder = t <= floorLine;
       const sideLabel = isUnder ? `Under ${activeLine}` : `Over ${activeLine}`;
+      const { pOver, pUnder } = computeLineProbabilities(pmfModel.probs, activeLine);
+      const cumPct = ((isUnder ? pUnder : pOver) * 100).toFixed(1);
 
-      let cumProb = 0;
-      for (let i = 0; i < pmfModel.probs.length; i++) {
-        if (isUnder ? i <= floorLine : i > floorLine) {
-          cumProb += pmfModel.probs[i];
-        }
-      }
-
-      let html = `<strong>${t} corners</strong> (${sideLabel})<br>${sideLabel}: <strong>${(cumProb * 100).toFixed(1)}%</strong><br>Exact ${t}: ${(p * 100).toFixed(1)}%`;
+      let html = `<strong>${t} ${meta.cfg.unit}</strong><br>${sideLabel}: <strong>${cumPct}%</strong><br>Exact ${t}: ${(p * 100).toFixed(1)}%`;
       if (state.settings.showSimpleComparison) {
-        let cumSimple = 0;
-        for (let i = 0; i < pmfSimple.probs.length; i++) {
-          if (isUnder ? i <= floorLine : i > floorLine) {
-            cumSimple += pmfSimple.probs[i];
-          }
-        }
-        html += `<br>Simple ${sideLabel}: ${(cumSimple * 100).toFixed(1)}%`;
+        const sProbs = computeLineProbabilities(pmfSimple.probs, activeLine);
+        const sPct = ((isUnder ? sProbs.pUnder : sProbs.pOver) * 100).toFixed(1);
+        html += `<br>Poisson ${sideLabel}: ${sPct}%`;
       }
       els.chartTooltip.innerHTML = html;
       els.chartTooltip.hidden = false;
 
-      const xPos = padL + t * barSlotW;
-      highlightRect.setAttribute("x", xPos.toFixed(2));
-      highlightRect.setAttribute("visibility", "visible");
+      highlight.setAttribute("x", (padL + t * barSlotW).toFixed(2));
+      highlight.setAttribute("visibility", "visible");
 
-      // Position tooltip cleanly inside wrapper bounds
-      const wrapWidth = els.chartWrapper.clientWidth || 320;
-      const relX = ((t + 0.5) / nBars) * wrapWidth;
-      const tipW = els.chartTooltip.offsetWidth || 160;
-      const leftPx = Math.max(6, Math.min(wrapWidth - tipW - 6, relX - tipW / 2));
-      els.chartTooltip.style.left = `${leftPx}px`;
+      const wrapW = els.chartWrapper.clientWidth || 320;
+      const relX = ((t + 0.5) / nBars) * wrapW;
+      const tipW = els.chartTooltip.offsetWidth || 150;
+      els.chartTooltip.style.left = `${Math.max(6, Math.min(wrapW - tipW - 6, relX - tipW / 2))}px`;
     };
 
     for (let t = 0; t < nBars; t++) {
-      const hit = createEl("rect", {
+      const hit = el("rect", {
         x: (padL + t * barSlotW).toFixed(2),
         y: padT,
         width: barSlotW.toFixed(2),
@@ -1473,201 +2171,84 @@ contextNote: ctx.note,
         cursor: "pointer",
       });
       hit.addEventListener("pointerenter", (e) => {
-        if (e.pointerType !== "touch") showTipForBar(t);
+        if (e.pointerType !== "touch") showTip(t);
       });
       hit.addEventListener("click", (e) => {
         e.stopPropagation();
-        showTipForBar(t);
+        showTip(t);
       });
       svg.appendChild(hit);
     }
 
-    svg.addEventListener("pointerleave", (e) => {
+    svg.onpointerleave = (e) => {
       if (e.pointerType !== "touch") {
         els.chartTooltip.hidden = true;
-        highlightRect.setAttribute("visibility", "hidden");
+        highlight.setAttribute("visibility", "hidden");
       }
-    });
-  }
-
-  function evaluateOddsRow(prob, oddsStr, minEdgePct) {
-    const trimmed = String(oddsStr || "").trim();
-    if (trimmed === "") return { valid: false, verdictText: "—", isGood: false };
-    const odds = Number(trimmed);
-    if (!Number.isFinite(odds) || odds <= 1.0) {
-      return { valid: false, verdictText: "—", isGood: false };
-    }
-    const edgePct = (prob * odds - 1) * 100;
-    if (edgePct > minEdgePct && edgePct > 0) {
-      return {
-        valid: true,
-        edgePct,
-        isGood: true,
-        verdictText: `Good value (+${edgePct.toFixed(1)}% edge)`,
-      };
-    }
-    return {
-      valid: true,
-      edgePct,
-      isGood: false,
-      verdictText: "Pass",
     };
   }
 
-  function renderLinesTable(forecast, pmfModel, pmfSimple, activeLine, meta) {
-    const showSimple = state.settings.showSimpleComparison;
-    const simpleCols = els.linesTable.querySelectorAll(".col-simple");
-    simpleCols.forEach((col) => {
-      col.hidden = !showSimple;
-    });
+  function renderLeagueDataPanel(forecast) {
+    const meta = getActiveScopeMeta(forecast);
+    const pmf = computeNB2PMF(meta.mu, meta.alpha, meta.minMaxT);
 
-    const { key: oddsKey, merged: oddsMap } = getOrInitMarketOdds(forecast, pmfModel);
-    const lines = MARKET_LINES[meta.market];
-    const minEdge = state.settings.minEdgePct;
+    els.leagueDataSummaryMeta.textContent = forecast.mode === "manual"
+      ? "Manual mode"
+      : `${forecast.completedMatchesCount} games`;
+    els.ldMatches.textContent = forecast.mode === "manual" ? "Manual" : String(forecast.completedMatchesCount);
+    els.ldAverages.textContent = `${forecast.leagueAvgH.toFixed(2)} / ${forecast.leagueAvgA.toFixed(2)}`;
+    els.ldModelMode.textContent = pmf.modelLabel;
+    els.ldWeatherStatus.textContent = forecast.weatherStatusText;
 
-    els.linesTbody.innerHTML = "";
-
-    lines.forEach((line, lineIdx) => {
-      const { pOver, pUnder } = computeLineProbabilities(pmfModel.probs, line);
-      const { pOver: sOver, pUnder: sUnder } = computeLineProbabilities(pmfSimple.probs, line);
-
-      const sides = [
-        { sideKey: "over", sideLabel: "Over", prob: pOver, simpleProb: sOver },
-        { sideKey: "under", sideLabel: "Under", prob: pUnder, simpleProb: sUnder },
-      ];
-
-      sides.forEach((s, sideIdx) => {
-        const tr = document.createElement("tr");
-        if (line === activeLine) tr.classList.add("is-line-selected");
-        if (lineIdx > 0 && sideIdx === 0) tr.classList.add("is-line-divider");
-
-        // Line cell (on first row of pair, clickable to sync chart)
-        const tdLine = document.createElement("td");
-        if (sideIdx === 0) {
-          const lineBtn = document.createElement("button");
-          lineBtn.type = "button";
-          lineBtn.className = "row-line-btn";
-          lineBtn.textContent = String(line);
-          lineBtn.title = `Show line ${line} on chart`;
-          lineBtn.addEventListener("click", () => {
-            state.selectedLine[meta.market] = line;
-            renderMarketArea(forecast);
-          });
-          tdLine.appendChild(lineBtn);
-        } else {
-          tdLine.textContent = String(line);
-          tdLine.style.color = "var(--muted)";
-        }
-        tr.appendChild(tdLine);
-
-        // Side cell
-        const tdSide = document.createElement("td");
-        const sideSpan = document.createElement("span");
-        sideSpan.className = `side-tag ${s.sideKey === "over" ? "side-over" : "side-under"}`;
-        sideSpan.textContent = s.sideLabel;
-        tdSide.appendChild(sideSpan);
-        tr.appendChild(tdSide);
-
-        // Our Chance (%)
-        const tdChance = document.createElement("td");
-        tdChance.textContent = `${(s.prob * 100).toFixed(1)}%`;
-        tr.appendChild(tdChance);
-
-        // Optional vs. Simple column
-        if (showSimple) {
-          const tdSimple = document.createElement("td");
-          const diffPts = (s.prob - s.simpleProb) * 100;
-          const sign = diffPts >= 0 ? "+" : "";
-          tdSimple.innerHTML = `<span class="simple-diff">${sign}${diffPts.toFixed(1)} pts</span>`;
-          tr.appendChild(tdSimple);
-        }
-
-        // Fair Price
-        const tdFair = document.createElement("td");
-        tdFair.textContent = s.prob > 0.001 ? (1 / s.prob).toFixed(2) : "—";
-        tr.appendChild(tdFair);
-
-        // Bookie Odds (editable input)
-        const tdOdds = document.createElement("td");
-        const input = document.createElement("input");
-        input.type = "number";
-        input.step = "0.01";
-        input.min = "1.01";
-        input.inputMode = "decimal";
-        input.className = "odds-input";
-        input.setAttribute("aria-label", `${meta.shortLabel} ${s.sideLabel} ${line} bookmaker odds`);
-        input.value = oddsMap[line][s.sideKey];
-
-        const tdVerdict = document.createElement("td");
-        const updateVerdictCell = (valStr) => {
-          const res = evaluateOddsRow(s.prob, valStr, minEdge);
-          if (!res.valid) {
-            tdVerdict.innerHTML = `<span class="verdict-invalid">—</span>`;
-          } else if (res.isGood) {
-            tdVerdict.innerHTML = `<span class="verdict-badge verdict-good">${res.verdictText}</span>`;
-          } else {
-            tdVerdict.innerHTML = `<span class="verdict-badge verdict-pass">Pass</span>`;
-          }
-        };
-        updateVerdictCell(input.value);
-
-        input.addEventListener("input", () => {
-          const userSet = state.bookieOddsUser.get(oddsKey) || {};
-          if (!userSet[line]) userSet[line] = {};
-          userSet[line][s.sideKey] = input.value;
-          state.bookieOddsUser.set(oddsKey, userSet);
-          updateVerdictCell(input.value);
-        });
-
-        tdOdds.appendChild(input);
-        tr.appendChild(tdOdds);
-        tr.appendChild(tdVerdict);
-
-        els.linesTbody.appendChild(tr);
-      });
-    });
+    els.ldMarketsBadges.innerHTML = STAT_MARKET_ORDER.map((mId) => {
+      const supported = forecast.availableMarkets.includes(mId);
+      return `<span class="market-check-pill${supported ? "" : " is-missing"}">${STAT_MARKETS[mId].label}</span>`;
+    }).join("");
   }
 
   function renderTechnicalDiagnostics(forecast) {
-    const meta = getActiveMarketMeta(forecast);
+    const meta = getActiveScopeMeta(forecast);
     const pmf = computeNB2PMF(meta.mu, meta.alpha, meta.minMaxT);
-
-    els.techNRes.textContent = forecast.mode === "live" ? String(forecast.nRes) : "Manual (N/A)";
-    els.techAlphas.textContent =
-      forecast.mode === "live"
-        ? `${forecast.seasonDefaults.total.toFixed(4)} / ${forecast.seasonDefaults.home.toFixed(4)} / ${forecast.seasonDefaults.away.toFixed(4)}`
-        : "Manual (0.0300 default)";
-
-    const rText = meta.alpha === 0 ? "∞" : (1 / meta.alpha).toFixed(2);
-    els.techActiveAlpha.textContent = `α = ${meta.alpha.toFixed(4)} (r = ${rText})`;
-
+    const rText = meta.alpha < 1e-6 ? "∞" : (1 / meta.alpha).toFixed(2);
     const fanoT = 1 + forecast.activeAlphas.total * forecast.muT;
     const fanoH = 1 + forecast.activeAlphas.home * forecast.muH;
     const fanoA = 1 + forecast.activeAlphas.away * forecast.muA;
-    els.techFano.textContent = `${fanoT.toFixed(3)} / ${fanoH.toFixed(3)} / ${fanoA.toFixed(3)}`;
 
-    els.techVarSd.textContent = `Var = ${pmf.variance.toFixed(2)} · SD = ${pmf.sd.toFixed(2)}`;
-    els.techSumP.textContent = `${(pmf.sumP * 100).toFixed(3)}% (0..${pmf.maxT})`;
+    els.techModelType.textContent = pmf.modelLabel;
+    els.techNRes.textContent = forecast.mode === "live" ? String(forecast.nRes) : "Manual (N/A)";
+    els.techAlphas.textContent = forecast.mode === "live"
+      ? `${forecast.seasonDefaults.total.toFixed(4)} / ${forecast.seasonDefaults.home.toFixed(4)} / ${forecast.seasonDefaults.away.toFixed(4)}`
+      : `Manual (${meta.cfg.defaultAlpha.toFixed(3)})`;
+    els.techActiveAlpha.textContent = `α = ${meta.alpha.toFixed(4)} (r = ${rText})`;
+    els.techFano.textContent = `${fanoT.toFixed(3)} / ${fanoH.toFixed(3)} / ${fanoA.toFixed(3)}`;
+    els.techVarSd.textContent = `Var ${pmf.variance.toFixed(2)} · SD ${pmf.sd.toFixed(2)} · ΣP ${(pmf.sumP * 100).toFixed(2)}%`;
   }
 
   // -------------------------------------------------------
-  // Saved Matchups Comparison
+  // Saved Matchups Bubble (Draggable + Tap) & Bottom Sheet
   // -------------------------------------------------------
-  function buildSavedRecordId(forecast) {
-    return `${forecast.leagueId}|${forecast.homeName}|${forecast.awayName}|${state.activeMarket}`;
+  function buildSavedRecordId(forecast, scope) {
+    return `${forecast.leagueId}|${forecast.homeName}|${forecast.awayName}|${forecast.statMarket}|${scope}`;
   }
 
   function isCurrentMatchSaved(forecast) {
-    const id = buildSavedRecordId(forecast);
-    return state.savedMatches.some((item) => item.id === id);
+    const id = buildSavedRecordId(forecast, state.activeScope);
+    // Also check legacy Corners id format
+    const legacyId = `${forecast.leagueId}|${forecast.homeName}|${forecast.awayName}|${state.activeScope}`;
+    return state.savedMatches.some((item) => item.id === id || (forecast.statMarket === "corners" && item.id === legacyId));
   }
 
   function toggleSaveCurrentMatch() {
     const forecast = state.lastForecast;
     if (!forecast) return;
 
-    const id = buildSavedRecordId(forecast);
-    const existingIdx = state.savedMatches.findIndex((item) => item.id === id);
+    const scope = state.activeScope;
+    const id = buildSavedRecordId(forecast, scope);
+    const legacyId = `${forecast.leagueId}|${forecast.homeName}|${forecast.awayName}|${scope}`;
+    const existingIdx = state.savedMatches.findIndex(
+      (item) => item.id === id || (forecast.statMarket === "corners" && item.id === legacyId)
+    );
+
     if (existingIdx >= 0) {
       state.savedMatches.splice(existingIdx, 1);
       saveSavedMatches();
@@ -1675,40 +2256,23 @@ contextNote: ctx.note,
       return;
     }
 
-    const meta = getActiveMarketMeta(forecast);
-    const pmf = computeNB2PMF(meta.mu, meta.alpha, meta.minMaxT);
-    const { merged: oddsMap } = getOrInitMarketOdds(forecast, pmf);
-    const lines = MARKET_LINES[meta.market];
-    const minEdge = state.settings.minEdgePct;
-
-    const flaggedValueLines = [];
-    const keyChances = [];
-
-    lines.forEach((line) => {
-      const { pOver, pUnder } = computeLineProbabilities(pmf.probs, line);
-      if (line === state.selectedLine[meta.market]) {
-        keyChances.push(`O ${line}: ${(pOver * 100).toFixed(0)}% / U ${line}: ${(pUnder * 100).toFixed(0)}%`);
-      }
-      const overEval = evaluateOddsRow(pOver, oddsMap[line].over, minEdge);
-      const underEval = evaluateOddsRow(pUnder, oddsMap[line].under, minEdge);
-      if (overEval.isGood) flaggedValueLines.push(`Over ${line} (+${overEval.edgePct.toFixed(1)}%)`);
-      if (underEval.isGood) flaggedValueLines.push(`Under ${line} (+${underEval.edgePct.toFixed(1)}%)`);
-    });
+    const meta = getActiveScopeMeta(forecast);
+    const pick = computeBestPlayablePick(forecast, scope);
 
     const record = {
       id,
+      statMarket: forecast.statMarket,
+      statMarketLabel: meta.cfg.label,
+      scope,
+      scopeLabel: meta.shortLabel,
       leagueName: forecast.leagueName,
       homeName: forecast.homeName,
       awayName: forecast.awayName,
-      market: meta.market,
-      marketLabel: meta.market === "total" ? "Match Total" : meta.shortLabel,
+      kickoffLabel: forecast.kickoffLabel || "",
       expectedActive: Number(meta.mu.toFixed(1)),
-      expectedHome: Number(forecast.muH.toFixed(1)),
-      expectedAway: Number(forecast.muA.toFixed(1)),
-      expectedTotal: Number(forecast.muT.toFixed(1)),
-      unpredictability: getUnpredictabilityLabel(meta.alpha),
-      keyLineSummary: keyChances[0] || "",
-      flaggedValueLines,
+      pickText: pick ? pick.displayLine : `Projected ${meta.mu.toFixed(1)} ${meta.cfg.unit}`,
+      pickMeta: pick ? pick.displayMeta : "",
+      unpredictability: meta.alpha < 1e-6 ? "Steady (Poisson)" : getUnpredictabilityLabel(meta.alpha),
     };
 
     state.savedMatches.unshift(record);
@@ -1716,97 +2280,212 @@ contextNote: ctx.note,
     renderAll();
   }
 
-  function renderSavedMatchups() {
-    if (state.savedMatches.length === 0) {
-      els.savedSection.hidden = true;
+  function applyBubblePosition() {
+    const b = els.savedBubble;
+    if (!state.bubblePos || b.hidden) return;
+    const rect = b.getBoundingClientRect();
+    const bw = rect.width || 58;
+    const bh = rect.height || 58;
+    const maxL = Math.max(BUBBLE_MARGIN_PX, window.innerWidth - bw - BUBBLE_MARGIN_PX);
+    const maxT = Math.max(BUBBLE_MARGIN_PX, window.innerHeight - bh - BUBBLE_MARGIN_PX);
+    const left = Math.max(BUBBLE_MARGIN_PX, Math.min(maxL, state.bubblePos.left));
+    const top = Math.max(BUBBLE_MARGIN_PX, Math.min(maxT, state.bubblePos.top));
+
+    b.style.left = `${left}px`;
+    b.style.top = `${top}px`;
+    b.style.right = "auto";
+    b.style.bottom = "auto";
+  }
+
+  function openSavedSheet() {
+    els.savedSheetBackdrop.hidden = false;
+    els.savedSheet.hidden = false;
+    els.savedBubble.setAttribute("aria-expanded", "true");
+    els.copyFeedback.hidden = true;
+    renderSavedUI();
+  }
+
+  function closeSavedSheet() {
+    els.savedSheetBackdrop.hidden = true;
+    els.savedSheet.hidden = true;
+    els.savedBubble.setAttribute("aria-expanded", "false");
+    resetSheetClearConfirm();
+  }
+
+  function resetSheetClearConfirm() {
+    clearTimeout(state.sheetClearConfirmTimer);
+    state.sheetClearConfirmPending = false;
+    els.sheetClearAllBtn.textContent = "Clear all";
+    els.sheetClearAllBtn.classList.remove("is-confirming");
+  }
+
+  function renderSavedUI() {
+    const count = state.savedMatches.length;
+    els.savedBubbleBadge.textContent = String(count);
+    els.savedSheetCount.textContent = `${count} saved`;
+
+    if (count === 0) {
+      els.savedBubble.hidden = true;
+      els.savedSheetList.innerHTML = "";
+      els.savedSheetEmpty.hidden = false;
+      els.copyShortlistBtn.disabled = true;
+      els.sheetClearAllBtn.disabled = true;
       return;
     }
 
-    els.savedSection.hidden = false;
-    els.savedCountLabel.textContent = `${state.savedMatches.length} saved`;
-    els.savedGrid.innerHTML = "";
+    els.savedBubble.hidden = false;
+    if (state.bubblePos) {
+      requestAnimationFrame(applyBubblePosition);
+    }
+
+    els.savedSheetEmpty.hidden = true;
+    els.copyShortlistBtn.disabled = false;
+    els.sheetClearAllBtn.disabled = false;
+    els.savedSheetList.innerHTML = "";
 
     state.savedMatches.forEach((item) => {
       const card = document.createElement("article");
-      card.className = "saved-card";
+      card.className = "saved-sheet-card";
 
-      const top = document.createElement("div");
-      top.className = "saved-card-top";
-      top.innerHTML = `
-        <div>
-          <span class="kicker">${escapeHtml(item.leagueName)}</span>
-          <h4 class="saved-card-title">${escapeHtml(item.homeName)} vs. ${escapeHtml(item.awayName)}</h4>
-          <div class="saved-card-market">Market: <strong>${escapeHtml(item.marketLabel)}</strong></div>
+      const main = document.createElement("div");
+      main.className = "saved-sheet-card-main";
+      main.innerHTML = `
+        <div class="saved-sheet-tags">
+          <span class="saved-market-badge">${escapeHtml(item.statMarketLabel)}</span>
+          <span class="saved-league-txt">${escapeHtml(item.leagueName)}</span>
         </div>
+        <h3 class="saved-sheet-title">${escapeHtml(item.homeName)} vs. ${escapeHtml(item.awayName)}</h3>
+        <div class="saved-sheet-pick">${escapeHtml(item.pickText)}</div>
+        <div class="saved-sheet-meta">${escapeHtml(item.pickMeta)}${item.kickoffLabel ? ` · ${escapeHtml(item.kickoffLabel)}` : ""}</div>
       `;
 
       const removeBtn = document.createElement("button");
       removeBtn.type = "button";
-      removeBtn.className = "btn btn-secondary btn-sm";
-      removeBtn.textContent = "Remove";
+      removeBtn.className = "sheet-remove-btn";
+      removeBtn.setAttribute("aria-label", `Remove ${item.homeName} vs ${item.awayName}`);
+      removeBtn.innerHTML = "&times;";
       removeBtn.addEventListener("click", () => {
         state.savedMatches = state.savedMatches.filter((m) => m.id !== item.id);
         saveSavedMatches();
+        if (state.savedMatches.length === 0) closeSavedSheet();
         renderAll();
       });
-      top.appendChild(removeBtn);
-      card.appendChild(top);
 
-      const stats = document.createElement("div");
-      stats.className = "saved-card-stats";
-      stats.innerHTML = `
-        <div class="saved-card-metric">
-          <span>${item.market === "total" ? "Expected Total" : "Market Expected"}</span>
-          <strong>${item.expectedActive.toFixed(1)}</strong>
-        </div>
-        <div class="saved-card-metric">
-          <span>Home / Away</span>
-          <strong>${item.expectedHome.toFixed(1)} / ${item.expectedAway.toFixed(1)}</strong>
-        </div>
-        <div class="saved-card-metric">
-          <span>Unpredictability</span>
-          <strong>${escapeHtml(item.unpredictability)}</strong>
-        </div>
-      `;
-      card.appendChild(stats);
-
-      const linesBlock = document.createElement("div");
-      linesBlock.className = "saved-card-lines";
-      if (item.keyLineSummary) {
-        const keyP = document.createElement("div");
-        keyP.textContent = item.keyLineSummary;
-        linesBlock.appendChild(keyP);
-      }
-
-      const valueWrap = document.createElement("div");
-      valueWrap.className = "saved-value-list";
-      if (item.flaggedValueLines && item.flaggedValueLines.length > 0) {
-        item.flaggedValueLines.forEach((lbl) => {
-          const badge = document.createElement("span");
-          badge.className = "verdict-badge verdict-good";
-          badge.textContent = lbl;
-          valueWrap.appendChild(badge);
-        });
-      } else {
-        const none = document.createElement("span");
-        none.className = "verdict-pass";
-        none.textContent = "No Good value flags at sample odds";
-        valueWrap.appendChild(none);
-      }
-      linesBlock.appendChild(valueWrap);
-      card.appendChild(linesBlock);
-
-      els.savedGrid.appendChild(card);
+      card.appendChild(main);
+      card.appendChild(removeBtn);
+      els.savedSheetList.appendChild(card);
     });
   }
 
-  function escapeHtml(str) {
-    return String(str)
-      .replace(/&/g, "&amp;")
-      .replace(/</g, "&lt;")
-      .replace(/>/g, "&gt;")
-      .replace(/"/g, "&quot;")
-      .replace(/'/g, "&#39;");
+  function setupDraggableBubble() {
+    const bubble = els.savedBubble;
+    let dragging = false;
+    let moved = false;
+    let pointerId = null;
+    let startX = 0;
+    let startY = 0;
+    let originLeft = 0;
+    let originTop = 0;
+
+    bubble.addEventListener("pointerdown", (e) => {
+      if (e.pointerType === "mouse" && e.button !== 0) return;
+      dragging = true;
+      moved = false;
+      pointerId = e.pointerId;
+      startX = e.clientX;
+      startY = e.clientY;
+      const rect = bubble.getBoundingClientRect();
+      originLeft = rect.left;
+      originTop = rect.top;
+      bubble.setPointerCapture(pointerId);
+    });
+
+    bubble.addEventListener("pointermove", (e) => {
+      if (!dragging || e.pointerId !== pointerId) return;
+      const dx = e.clientX - startX;
+      const dy = e.clientY - startY;
+      if (!moved && Math.hypot(dx, dy) < DRAG_THRESHOLD_PX) return;
+
+      moved = true;
+      bubble.classList.add("is-dragging");
+      const rect = bubble.getBoundingClientRect();
+      const maxL = Math.max(BUBBLE_MARGIN_PX, window.innerWidth - rect.width - BUBBLE_MARGIN_PX);
+      const maxT = Math.max(BUBBLE_MARGIN_PX, window.innerHeight - rect.height - BUBBLE_MARGIN_PX);
+      const left = Math.max(BUBBLE_MARGIN_PX, Math.min(maxL, originLeft + dx));
+      const top = Math.max(BUBBLE_MARGIN_PX, Math.min(maxT, originTop + dy));
+
+      bubble.style.left = `${left}px`;
+      bubble.style.top = `${top}px`;
+      bubble.style.right = "auto";
+      bubble.style.bottom = "auto";
+    });
+
+    const endDrag = (e) => {
+      if (!dragging || (pointerId !== null && e.pointerId !== pointerId)) return;
+      dragging = false;
+      bubble.classList.remove("is-dragging");
+      try {
+        if (pointerId !== null) bubble.releasePointerCapture(pointerId);
+      } catch {}
+      pointerId = null;
+
+      if (moved) {
+        const rect = bubble.getBoundingClientRect();
+        saveBubblePos({ left: Math.round(rect.left), top: Math.round(rect.top) });
+      } else {
+        openSavedSheet();
+      }
+    };
+
+    bubble.addEventListener("pointerup", endDrag);
+    bubble.addEventListener("pointercancel", endDrag);
+
+    // Support keyboard activation (Enter / Space) without double-firing on pointer taps
+    bubble.addEventListener("click", (e) => {
+      if (e.detail === 0) openSavedSheet();
+    });
+
+    window.addEventListener("resize", () => {
+      if (state.bubblePos && !bubble.hidden) applyBubblePosition();
+    });
+  }
+
+  async function copyShortlistToClipboard() {
+    if (state.savedMatches.length === 0) return;
+    const lines = ["The Quadrant Shortlist", ""];
+    state.savedMatches.forEach((item, i) => {
+      lines.push(`${i + 1}. [${item.statMarketLabel}] ${item.homeName} vs. ${item.awayName} (${item.leagueName})`);
+      lines.push(`   ${item.pickText}${item.pickMeta ? ` · ${item.pickMeta}` : ""}`);
+    });
+    const text = lines.join("\n");
+
+    let copied = false;
+    try {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        await navigator.clipboard.writeText(text);
+        copied = true;
+      }
+    } catch {}
+
+    if (!copied) {
+      const ta = document.createElement("textarea");
+      ta.value = text;
+      ta.style.position = "fixed";
+      ta.style.opacity = "0";
+      document.body.appendChild(ta);
+      ta.select();
+      try {
+        copied = document.execCommand("copy");
+      } catch {}
+      document.body.removeChild(ta);
+    }
+
+    els.copyFeedback.textContent = copied ? "Shortlist copied to clipboard." : "Could not copy automatically.";
+    els.copyFeedback.hidden = false;
+    clearTimeout(state.copyFeedbackTimer);
+    state.copyFeedbackTimer = setTimeout(() => {
+      els.copyFeedback.hidden = true;
+    }, 2800);
   }
 
   // -------------------------------------------------------
@@ -1814,106 +2493,94 @@ contextNote: ctx.note,
   // -------------------------------------------------------
   function syncControlUI() {
     const s = state.settings;
+    const mCfg = STAT_MARKETS[state.activeStatMarket];
+    const mVals = s.manualByMarket[state.activeStatMarket];
     const isManual = s.mode === "manual";
+
+    // Top stat market pills
+    els.statMarketPills.querySelectorAll(".stat-pill").forEach((btn) => {
+      const active = btn.dataset.statMarket === state.activeStatMarket;
+      btn.classList.toggle("is-active", active);
+      btn.setAttribute("aria-selected", active ? "true" : "false");
+    });
 
     els.modeLiveBtn.classList.toggle("is-active", !isManual);
     els.modeManualBtn.classList.toggle("is-active", isManual);
     els.manualInputsPanel.hidden = !isManual;
     els.liveControlsGroup.hidden = isManual;
-
-    els.drawerSummaryMeta.textContent = isManual ? "Manual Mode" : "Live League Data";
+    els.drawerSummaryMeta.textContent = isManual ? "Manual Mode" : "Live Data";
 
     els.splitVenueBtn.classList.toggle("is-active", s.split === "venue");
     els.splitAllBtn.classList.toggle("is-active", s.split === "all");
-
     els.windowAllBtn.classList.toggle("is-active", s.window === "all");
     els.window10Btn.classList.toggle("is-active", s.window === "10");
     els.window5Btn.classList.toggle("is-active", s.window === "5");
-
     els.estAdjustedBtn.classList.toggle("is-active", s.estimateStyle === "adjusted");
     els.estSimpleBtn.classList.toggle("is-active", s.estimateStyle === "simple");
 
     els.minEdgeInput.value = String(s.minEdgePct);
+    els.fairOddsToggle.checked = s.showFairOdds;
+    els.bookieModeToggle.checked = s.showBookieOdds;
     els.simpleComparisonToggle.checked = s.showSimpleComparison;
 
-    els.manualHomeName.value = s.manual.homeName;
-    els.manualAwayName.value = s.manual.awayName;
-    els.manualHomeWon.value = String(s.manual.homeWon);
-    els.manualHomeConc.value = String(s.manual.homeConc);
-    els.manualAwayWon.value = String(s.manual.awayWon);
-    els.manualAwayConc.value = String(s.manual.awayConc);
-    els.manualLgHome.value = String(s.manual.lgHome);
-    els.manualLgAway.value = String(s.manual.lgAway);
+    els.manualModeHelp.textContent = `Enter your own team and league ${mCfg.unit} averages for cup ties or unlisted competitions.`;
+    els.labelManualHomeWon.textContent = mCfg.manualLabels.homeWon;
+    els.labelManualHomeConc.textContent = mCfg.manualLabels.homeConc;
+    els.labelManualAwayWon.textContent = mCfg.manualLabels.awayWon;
+    els.labelManualAwayConc.textContent = mCfg.manualLabels.awayConc;
+    els.labelManualLgHome.textContent = mCfg.manualLabels.lgHome;
+    els.labelManualLgAway.textContent = mCfg.manualLabels.lgAway;
 
-    // Disable league/team pickers visually when in Manual Mode
+    els.manualHomeName.value = s.manualNames.homeName;
+    els.manualAwayName.value = s.manualNames.awayName;
+    els.manualHomeWon.value = String(mVals.homeWon);
+    els.manualHomeConc.value = String(mVals.homeConc);
+    els.manualAwayWon.value = String(mVals.awayWon);
+    els.manualAwayConc.value = String(mVals.awayConc);
+    els.manualLgHome.value = String(mVals.lgHome);
+    els.manualLgAway.value = String(mVals.lgAway);
+
     els.leagueSelect.disabled = isManual;
     els.fixtureSelect.disabled = isManual;
     els.homeSelect.disabled = isManual;
     els.awaySelect.disabled = isManual;
+    els.customMatchupToggle.disabled = isManual;
   }
 
-  function populateLeagueDropdown() {
-    const enabledLeagues = state.config.leagues.filter((l) => l.enabled);
-    els.leagueSelect.innerHTML = "";
-    enabledLeagues.forEach((l) => {
-      const opt = document.createElement("option");
-      opt.value = l.id;
-      opt.textContent = l.name;
-      els.leagueSelect.appendChild(opt);
-    });
-    if (!state.leagueId && enabledLeagues.length > 0) {
-      state.leagueId = enabledLeagues[0].id;
-    }
-    els.leagueSelect.value = state.leagueId;
-  }
-
-  function populateTeamsAndFixtures(bundle) {
-  // Upcoming fixtures dropdown (hide games that already kicked off >2h ago)
+  function populateTeamsAndFixtures(bundle, preserveSelection = false) {
     const now = Date.now();
-  const upcoming = bundle.fixtures.filter((fx) => {
-    if (!fx.date) return true;
-    let isoDate = fx.date.trim();
-    const dmy = isoDate.match(/^(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{4})$/);
-    if (dmy) {
-      isoDate = `${dmy[3]}-${dmy[2].padStart(2, "0")}-${dmy[1].padStart(2, "0")}`;
-    } else {
-      const ymd = isoDate.match(/^(\d{4})[\/\-](\d{1,2})[\/\-](\d{1,2})$/);
-      if (ymd) {
-        isoDate = `${ymd[1]}-${ymd[2].padStart(2, "0")}-${ymd[3].padStart(2, "0")}`;
+    const upcoming = bundle.fixtures.filter((fx) => {
+      if (!fx.dateIso) return true;
+      const tClean = (fx.time || "").trim();
+      let dtMs;
+      if (tClean && /^\d{1,2}:\d{2}(:\d{2})?$/.test(tClean)) {
+        const parts = tClean.split(":");
+        const hh = parts[0].padStart(2, "0");
+        const mm = parts[1].padStart(2, "0");
+        const ss = parts[2] ? parts[2].padStart(2, "0") : "00";
+        dtMs = Date.parse(`${fx.dateIso}T${hh}:${mm}:${ss}+01:00`);
+      } else {
+        dtMs = Date.parse(`${fx.dateIso}T23:59:59+01:00`);
       }
-    }
-    const tClean = (fx.time || "").trim();
-    let dtMs;
-    if (tClean && /^\d{1,2}:\d{2}(:\d{2})?$/.test(tClean)) {
-      const parts = tClean.split(":");
-      const hh = parts[0].padStart(2, "0");
-      const mm = parts[1].padStart(2, "0");
-      const ss = parts[2] ? parts[2].padStart(2, "0") : "00";
-      dtMs = Date.parse(`${isoDate}T${hh}:${mm}:${ss}+01:00`);
-    } else {
-      dtMs = Date.parse(`${isoDate}T23:59:59+01:00`);
-    }
-    if (!Number.isFinite(dtMs)) return true;
-    return dtMs >= now - 2 * 60 * 60 * 1000;
-  });
+      if (!Number.isFinite(dtMs)) return true;
+      return dtMs >= now - 2 * 60 * 60 * 1000;
+    });
 
-  els.fixtureSelect.innerHTML = "";
-  const defaultOpt = document.createElement("option");
-  defaultOpt.value = "";
-  defaultOpt.textContent =
-    upcoming.length > 0 ? "Pick an upcoming fixture..." : "No upcoming fixtures";
-  els.fixtureSelect.appendChild(defaultOpt);
+    els.fixtureSelect.innerHTML = "";
+    const defOpt = document.createElement("option");
+    defOpt.value = "";
+    defOpt.textContent = upcoming.length > 0 ? "Pick an upcoming fixture…" : "No upcoming fixtures";
+    els.fixtureSelect.appendChild(defOpt);
 
-  upcoming.forEach((fx) => {
-    const opt = document.createElement("option");
-    opt.value = fx.key;
-    opt.textContent = fx.localLabel
-      ? `${fx.home} vs ${fx.away} (${fx.localLabel})`
-      : `${fx.home} vs ${fx.away}`;
-    els.fixtureSelect.appendChild(opt);
-  });
+    upcoming.forEach((fx) => {
+      const opt = document.createElement("option");
+      opt.value = fx.key;
+      opt.textContent = fx.localLabel
+        ? `${fx.home} vs ${fx.away} (${fx.localLabel})`
+        : `${fx.home} vs ${fx.away}`;
+      els.fixtureSelect.appendChild(opt);
+    });
 
-    // Home & Away team dropdowns
     els.homeSelect.innerHTML = "";
     els.awaySelect.innerHTML = "";
     bundle.teams.forEach((team) => {
@@ -1928,13 +2595,18 @@ contextNote: ctx.note,
       els.awaySelect.appendChild(o2);
     });
 
-    // Smart initial pairing: first upcoming fixture if available, otherwise top two distinct teams
-    if (upcoming.length > 0) {
-  const first = upcoming[0];
-      state.selectedFixtureKey = first.key;
-      state.homeTeam = first.home;
-      state.awayTeam = first.away;
-      els.fixtureSelect.value = first.key;
+    const stillValid = preserveSelection &&
+      bundle.teams.includes(state.homeTeam) &&
+      bundle.teams.includes(state.awayTeam) &&
+      state.homeTeam !== state.awayTeam;
+
+    if (stillValid) {
+      els.fixtureSelect.value = upcoming.some((u) => u.key === state.selectedFixtureKey) ? state.selectedFixtureKey : "";
+    } else if (upcoming.length > 0) {
+      state.selectedFixtureKey = upcoming[0].key;
+      state.homeTeam = upcoming[0].home;
+      state.awayTeam = upcoming[0].away;
+      els.fixtureSelect.value = upcoming[0].key;
     } else if (bundle.teams.length >= 2) {
       state.selectedFixtureKey = "";
       state.homeTeam = bundle.teams[0];
@@ -1956,7 +2628,7 @@ contextNote: ctx.note,
     els.retryBtn.hidden = !showRetry;
   }
 
-  async function selectLeague(leagueId) {
+  async function selectLeague(leagueId, preserveTeams = false) {
     state.leagueId = leagueId;
     const league = state.config.leagues.find((l) => l.id === leagueId);
     if (!league) return;
@@ -1966,11 +2638,26 @@ contextNote: ctx.note,
 
     try {
       const bundle = await loadLeagueData(league);
+      populateLeagueDropdown();
+
+      // Verify live CSV actually supports the selected market
+      if (!bundle.availableMarkets.includes(state.activeStatMarket)) {
+        const compatible = getCompatibleLeagues(state.activeStatMarket);
+        if (compatible.length > 0) {
+          setStatus(`${STAT_MARKETS[state.activeStatMarket].label} unavailable in ${league.name} — switched to ${compatible[0].name}.`, false, false);
+          state.isLoading = false;
+          await selectLeague(compatible[0].id, false);
+          return;
+        }
+        setStatus(`No loaded league currently has ${STAT_MARKETS[state.activeStatMarket].label} data.`, true, false);
+        return;
+      }
+
       setStatus("");
-      populateTeamsAndFixtures(bundle);
+      populateTeamsAndFixtures(bundle, preserveTeams);
       renderAll();
     } catch (err) {
-      console.error(`Failed loading league ${league.name}:`, err);
+      console.error(`Failed loading ${league.name}:`, err);
       setStatus("Couldn't load league matches right now. Please try again.", true, true);
     } finally {
       state.isLoading = false;
@@ -1981,13 +2668,41 @@ contextNote: ctx.note,
   // Event Wiring
   // -------------------------------------------------------
   function setupEventListeners() {
+    // Market-at-top pills
+    els.statMarketPills.querySelectorAll(".stat-pill").forEach((btn) => {
+      btn.addEventListener("click", async () => {
+        const nextMarket = btn.dataset.statMarket;
+        if (!STAT_MARKETS[nextMarket] || nextMarket === state.activeStatMarket) return;
+        state.activeStatMarket = nextMarket;
+        state.showAllLines = false;
+
+        if (state.settings.mode === "manual") {
+          renderAll();
+          return;
+        }
+
+        const prevLeagueId = state.leagueId;
+        populateLeagueDropdown();
+        if (state.leagueId !== prevLeagueId) {
+          await selectLeague(state.leagueId, false);
+        } else {
+          const bundle = state.cache.get(state.leagueId);
+          if (bundle && !bundle.availableMarkets.includes(nextMarket)) {
+            await selectLeague(state.leagueId, false);
+          } else {
+            renderAll();
+          }
+        }
+      });
+    });
+
     els.leagueSelect.addEventListener("change", () => {
-      selectLeague(els.leagueSelect.value);
+      selectLeague(els.leagueSelect.value, false);
     });
 
     els.retryBtn.addEventListener("click", () => {
       state.cache.delete(state.leagueId);
-      selectLeague(state.leagueId);
+      selectLeague(state.leagueId, false);
     });
 
     els.fixtureSelect.addEventListener("change", () => {
@@ -2006,16 +2721,21 @@ contextNote: ctx.note,
       renderAll();
     });
 
+    els.customMatchupToggle.addEventListener("click", () => {
+      const isHidden = els.customMatchupPanel.hidden;
+      els.customMatchupPanel.hidden = !isHidden;
+      els.customMatchupToggle.setAttribute("aria-expanded", isHidden ? "true" : "false");
+      els.customMatchupToggle.textContent = isHidden ? "− Hide custom matchup" : "+ Custom matchup";
+    });
+
     els.homeSelect.addEventListener("change", () => {
       state.homeTeam = els.homeSelect.value;
       if (state.homeTeam === state.awayTeam) {
         const bundle = state.cache.get(state.leagueId);
-        if (bundle) {
-          const alt = bundle.teams.find((t) => t !== state.homeTeam);
-          if (alt) {
-            state.awayTeam = alt;
-            els.awaySelect.value = alt;
-          }
+        const alt = bundle?.teams.find((t) => t !== state.homeTeam);
+        if (alt) {
+          state.awayTeam = alt;
+          els.awaySelect.value = alt;
         }
       }
       state.selectedFixtureKey = "";
@@ -2027,12 +2747,10 @@ contextNote: ctx.note,
       state.awayTeam = els.awaySelect.value;
       if (state.awayTeam === state.homeTeam) {
         const bundle = state.cache.get(state.leagueId);
-        if (bundle) {
-          const alt = bundle.teams.find((t) => t !== state.awayTeam);
-          if (alt) {
-            state.homeTeam = alt;
-            els.homeSelect.value = alt;
-          }
+        const alt = bundle?.teams.find((t) => t !== state.awayTeam);
+        if (alt) {
+          state.homeTeam = alt;
+          els.homeSelect.value = alt;
         }
       }
       state.selectedFixtureKey = "";
@@ -2040,30 +2758,48 @@ contextNote: ctx.note,
       renderAll();
     });
 
-    // Clickable split bar labels switch directly to team tabs
     els.splitHomeBtn.addEventListener("click", () => {
-      state.activeMarket = "home";
+      state.activeScope = "home";
+      state.showAllLines = false;
       renderAll();
-      els.chartMarketTitle.scrollIntoView({ behavior: "smooth", block: "nearest" });
+      els.tableMarketTitle.scrollIntoView({ behavior: "smooth", block: "nearest" });
     });
 
     els.splitAwayBtn.addEventListener("click", () => {
-      state.activeMarket = "away";
+      state.activeScope = "away";
+      state.showAllLines = false;
       renderAll();
-      els.chartMarketTitle.scrollIntoView({ behavior: "smooth", block: "nearest" });
+      els.tableMarketTitle.scrollIntoView({ behavior: "smooth", block: "nearest" });
     });
 
-    // Market Tabs
     [els.tabTotal, els.tabHome, els.tabAway].forEach((tab) => {
       tab.addEventListener("click", () => {
-        state.activeMarket = tab.dataset.market;
+        state.activeScope = tab.dataset.scope;
+        state.showAllLines = false;
         renderAll();
       });
     });
 
+    els.fairOddsToggle.addEventListener("change", () => {
+      state.settings.showFairOdds = els.fairOddsToggle.checked;
+      saveSettings();
+      if (state.lastForecast) renderMarketArea(state.lastForecast);
+    });
+
+    els.bookieModeToggle.addEventListener("change", () => {
+      state.settings.showBookieOdds = els.bookieModeToggle.checked;
+      saveSettings();
+      if (state.lastForecast) renderMarketArea(state.lastForecast);
+    });
+
+    els.toggleAllLinesBtn.addEventListener("click", () => {
+      state.showAllLines = !state.showAllLines;
+      if (state.lastForecast) renderMarketArea(state.lastForecast);
+    });
+
     els.saveMatchBtn.addEventListener("click", toggleSaveCurrentMatch);
 
-    // Drawer Controls
+    // Fine-tune Drawer Controls
     els.modeLiveBtn.addEventListener("click", () => {
       state.settings.mode = "live";
       saveSettings();
@@ -2085,19 +2821,13 @@ contextNote: ctx.note,
         els.manualLgHome,
         els.manualLgAway,
       ];
-      let valid = true;
-      for (const f of fields) {
-        const v = Number(f.value);
-        if (f.value.trim() === "" || !Number.isFinite(v) || v < 0) {
-          valid = false;
-        }
-      }
+      const valid = fields.every((f) => f.value.trim() !== "" && Number.isFinite(Number(f.value)) && Number(f.value) >= 0);
       els.manualValidationMsg.hidden = valid;
       if (!valid) return;
 
-      state.settings.manual = {
-        homeName: els.manualHomeName.value.trim() || "Home Side",
-        awayName: els.manualAwayName.value.trim() || "Away Side",
+      state.settings.manualNames.homeName = els.manualHomeName.value.trim() || "Home Side";
+      state.settings.manualNames.awayName = els.manualAwayName.value.trim() || "Away Side";
+      state.settings.manualByMarket[state.activeStatMarket] = {
         homeWon: Number(els.manualHomeWon.value),
         homeConc: Number(els.manualHomeConc.value),
         awayWon: Number(els.manualAwayWon.value),
@@ -2149,21 +2879,21 @@ contextNote: ctx.note,
       if (Number.isFinite(val) && val >= 0) {
         state.settings.minEdgePct = val;
         saveSettings();
-        renderAll();
+        if (state.lastForecast) renderMarketArea(state.lastForecast);
       }
     });
 
     els.unpredictabilitySlider.addEventListener("input", () => {
       const val = Number(els.unpredictabilitySlider.value);
       if (Number.isFinite(val) && val >= 0) {
-        state.settings.marketAlpha[state.activeMarket] = val;
+        state.settings.marketAlpha[state.activeStatMarket][state.activeScope] = val;
         saveSettings();
         renderAll();
       }
     });
 
     els.seasonDefaultBtn.addEventListener("click", () => {
-      state.settings.marketAlpha[state.activeMarket] = null;
+      state.settings.marketAlpha[state.activeStatMarket][state.activeScope] = null;
       saveSettings();
       renderAll();
     });
@@ -2171,25 +2901,29 @@ contextNote: ctx.note,
     els.simpleComparisonToggle.addEventListener("change", () => {
       state.settings.showSimpleComparison = els.simpleComparisonToggle.checked;
       saveSettings();
-      renderAll();
+      if (state.lastForecast) renderMarketArea(state.lastForecast);
     });
 
     els.refreshOddsBtn.addEventListener("click", () => {
       if (state.lastForecast) {
-        const key = getOddsKey(state.lastForecast);
+        const key = getOddsKey(state.lastForecast, state.activeScope);
         state.sampleOddsCache.delete(key);
         state.bookieOddsUser.delete(key);
-        renderAll();
+        renderMarketArea(state.lastForecast);
       }
     });
 
     els.resetSettingsBtn.addEventListener("click", () => {
-      state.settings = structuredCloneCompat(DEFAULT_SETTINGS);
+      state.settings = cloneObj(DEFAULT_SETTINGS);
       saveSettings();
+      saveBubblePos(null);
+      els.savedBubble.style.left = "";
+      els.savedBubble.style.top = "";
+      els.savedBubble.style.right = "";
+      els.savedBubble.style.bottom = "";
       renderAll();
     });
 
-    // Two-tap safe confirmation for Clear Saved Matches
     els.clearSavedBtn.addEventListener("click", () => {
       if (!state.clearConfirmPending) {
         state.clearConfirmPending = true;
@@ -2203,7 +2937,6 @@ contextNote: ctx.note,
         }, 4000);
         return;
       }
-
       clearTimeout(state.clearConfirmTimer);
       state.clearConfirmPending = false;
       els.clearSavedBtn.textContent = "Clear Saved Matches";
@@ -2213,21 +2946,65 @@ contextNote: ctx.note,
       renderAll();
     });
 
-    // Smooth scroll + expand Methodology links
-    const openMethodology = (e) => {
+    // Bottom Sheet Events
+    els.closeSavedSheetBtn.addEventListener("click", closeSavedSheet);
+    els.savedSheetBackdrop.addEventListener("click", closeSavedSheet);
+    els.copyShortlistBtn.addEventListener("click", copyShortlistToClipboard);
+    els.sheetClearAllBtn.addEventListener("click", () => {
+      if (!state.sheetClearConfirmPending) {
+        state.sheetClearConfirmPending = true;
+        els.sheetClearAllBtn.textContent = "Confirm?";
+        els.sheetClearAllBtn.classList.add("is-confirming");
+        clearTimeout(state.sheetClearConfirmTimer);
+        state.sheetClearConfirmTimer = setTimeout(resetSheetClearConfirm, 4000);
+        return;
+      }
+      resetSheetClearConfirm();
+      state.savedMatches = [];
+      saveSavedMatches();
+      closeSavedSheet();
+      renderAll();
+    });
+
+    // Methodology link
+    els.howItWorksLink.addEventListener("click", (e) => {
       e.preventDefault();
       els.methodologyAccordion.open = true;
       els.methodologySection.scrollIntoView({ behavior: "smooth", block: "start" });
-    };
-    els.howItWorksLink.addEventListener("click", openMethodology);
-    els.tableHowLink.addEventListener("click", openMethodology);
+    });
 
-    // Dismiss touch tooltip when tapping outside chart
+    // Dismiss tooltip on outside tap
     document.addEventListener("click", (e) => {
-      if (!els.chartWrapper.contains(e.target)) {
+      if (els.chartWrapper && !els.chartWrapper.contains(e.target)) {
         els.chartTooltip.hidden = true;
       }
     });
+
+    // Close sheet / modal with Escape
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "Escape") {
+        if (!els.savedSheet.hidden) closeSavedSheet();
+        if (!els.guideModal.hidden) closeGuide();
+      }
+    });
+
+    // Quick Guide Modal
+    const openGuide = () => { els.guideModal.hidden = false; };
+    const closeGuide = () => {
+      els.guideModal.hidden = true;
+      try { localStorage.setItem(STORAGE_GUIDE_KEY, "true"); } catch {}
+    };
+    if (els.openGuideBtn) els.openGuideBtn.addEventListener("click", openGuide);
+    if (els.closeGuideBtn) els.closeGuideBtn.addEventListener("click", closeGuide);
+    if (els.guideGotItBtn) els.guideGotItBtn.addEventListener("click", closeGuide);
+    els.guideModal.addEventListener("click", (e) => {
+      if (e.target === els.guideModal) closeGuide();
+    });
+    try {
+      if (!localStorage.getItem(STORAGE_GUIDE_KEY)) openGuide();
+    } catch {}
+
+    setupDraggableBubble();
   }
 
   // -------------------------------------------------------
@@ -2236,112 +3013,26 @@ contextNote: ctx.note,
   async function init() {
     setupEventListeners();
     syncControlUI();
+    renderSavedUI();
     await loadMatchContext();
 
     try {
-      const res = await fetch(CONFIG_PATH, { cache: "no-cache" });
+      const res = await fetch(`${CONFIG_PATH}?t=${Date.now()}`, { cache: "no-cache" });
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       state.config = await res.json();
       populateLeagueDropdown();
-
       if (state.leagueId) {
-        await selectLeague(state.leagueId);
+        await selectLeague(state.leagueId, false);
       }
     } catch (err) {
-      console.error("Failed to initialize leagues.json:", err);
+      console.error("Failed to load leagues.json:", err);
       setStatus("Couldn't load league configuration right now. Please try again.", true, false);
     }
   }
 
-  document.addEventListener("DOMContentLoaded", init);
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", init);
+  } else {
+    init();
+  }
 })();
-
-// === Quick Guide Modal ===
-(function initGuideModal() {
-  const modal = document.getElementById('guide-modal');
-  const openBtn = document.getElementById('open-guide-btn');
-  const closeBtn = document.getElementById('close-guide-btn');
-  const gotItBtn = document.getElementById('guide-got-it-btn');
-  const STORAGE_KEY = 'quadrant_seen_guide';
-
-  if (!modal) return;
-
-  function openGuide() {
-    modal.hidden = false;
-  }
-
-  function closeGuide() {
-    modal.hidden = true;
-    try {
-      localStorage.setItem(STORAGE_KEY, 'true');
-    } catch (e) {}
-  }
-
-  if (openBtn) openBtn.addEventListener('click', openGuide);
-  if (closeBtn) closeBtn.addEventListener('click', closeGuide);
-  if (gotItBtn) gotItBtn.addEventListener('click', closeGuide);
-
-  modal.addEventListener('click', (e) => {
-    if (e.target === modal) closeGuide();
-  });
-
-  // Show once automatically for first-time visitors
-  try {
-    if (!localStorage.getItem(STORAGE_KEY)) {
-      openGuide();
-    }
-  } catch (e) {}
-})();
-
-// === The Quadrant Pick (7.5–12.5 playable lines, 70%+ confidence) ===
-function updateQuadrantPick(lines) {
-  const card = document.getElementById('quadrant-pick-card');
-  const lineEl = document.getElementById('quadrant-pick-line');
-  const metaEl = document.getElementById('quadrant-pick-meta');
-  if (!card || !lineEl || !metaEl || !Array.isArray(lines) || !lines.length) {
-    if (card) card.hidden = true;
-    return;
-  }
-
-  // Keep only playable lines between 7.5 and 12.5
-  const playable = lines.filter((row) => row.line >= 7.5 && row.line <= 12.5);
-  if (!playable.length) {
-    card.hidden = true;
-    return;
-  }
-
-  // Build candidate list (both Over and Under for each line)
-  const candidates = [];
-  playable.forEach((row) => {
-    if (typeof row.pOver === 'number') {
-      candidates.push({
-        label: `Over ${row.line} Corners`,
-        prob: row.pOver,
-        fair: row.pOver > 0 ? 1 / row.pOver : null,
-      });
-    }
-    if (typeof row.pUnder === 'number') {
-      candidates.push({
-        label: `Under ${row.line} Corners`,
-        prob: row.pUnder,
-        fair: row.pUnder > 0 ? 1 / row.pUnder : null,
-      });
-    }
-  });
-
-  // Sort highest probability first
-  candidates.sort((a, b) => b.prob - a.prob);
-  const top = candidates[0];
-  if (!top) {
-    card.hidden = true;
-    return;
-  }
-
-  const isStrong = top.prob >= 0.7;
-  const pct = (top.prob * 100).toFixed(1);
-  const fairText = top.fair ? ` · Fair Price ${top.fair.toFixed(2)}` : '';
-
-  lineEl.textContent = isStrong ? top.label : `Lean: ${top.label}`;
-  metaEl.textContent = `${pct}% chance${fairText}`;
-  card.hidden = false;
-}
