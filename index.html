@@ -2,79 +2,92 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>The Quadrant — Football Corner Forecasts</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>The Quadrant — Multi-Market Football Forecasts</title>
   <link rel="stylesheet" href="./style.css">
 </head>
 <body>
   <div class="page-shell">
     <header class="masthead">
       <div class="masthead-top">
-        <span class="kicker">MATCHDAY CORNER BRIEF</span>
-        <span class="masthead-edition" id="edition-label">Season 2026/27</span>
+        <span class="kicker">SEASON 2026/27 · MATCHDAY BRIEF</span>
+        <div class="masthead-links">
+          <button id="open-guide-btn" type="button" class="guide-help-btn" aria-label="Open quick guide" title="How to use The Quadrant">?</button>
+          <a href="#methodology-section" id="how-it-works-link" class="editorial-link">How this works</a>
+        </div>
       </div>
       <div class="masthead-main">
         <h1 class="brand-title">The Quadrant</h1>
-        <p class="brand-tagline">
-          Honest corner forecasts from real match data.
-          <button id="open-guide-btn" type="button" class="guide-help-btn" aria-label="Open quick guide" title="How to use The Quadrant">?</button>
-          <a href="#methodology-section" id="how-it-works-link" class="editorial-link">How this works</a>
-        </p>
+        <p class="brand-tagline">Plain-English forecasts from real match data.</p>
       </div>
     </header>
 
     <main>
-      <!-- 1. Slim Match Picker Strip -->
-      <section class="selector-strip" aria-label="Match selection">
+      <!-- 1. Market-at-Top Pills & Slim Match Picker -->
+      <section class="selector-strip" aria-label="Market and match selection">
+        <div class="market-pills-scroll" role="tablist" aria-label="Select stat market" id="stat-market-pills">
+          <button type="button" role="tab" class="stat-pill is-active" data-stat-market="corners" aria-selected="true">Corners</button>
+          <button type="button" role="tab" class="stat-pill" data-stat-market="goals" aria-selected="false">Goals</button>
+          <button type="button" role="tab" class="stat-pill" data-stat-market="shots" aria-selected="false">Shots</button>
+          <button type="button" role="tab" class="stat-pill" data-stat-market="fouls" aria-selected="false">Fouls</button>
+          <button type="button" role="tab" class="stat-pill" data-stat-market="cards" aria-selected="false">Cards</button>
+        </div>
+
         <div class="selector-grid">
           <div class="field-group">
             <label for="league-select">League</label>
             <select id="league-select" aria-label="Select league"></select>
+            <span class="field-hint" id="league-filter-note" hidden></span>
           </div>
 
           <div class="field-group" id="fixture-picker-group">
             <label for="fixture-select">Upcoming Match</label>
             <select id="fixture-select" aria-label="Select upcoming fixture">
-              <option value="">Pick a fixture (optional)</option>
+              <option value="">Pick an upcoming fixture…</option>
             </select>
           </div>
+        </div>
 
-          <div class="field-group">
-            <label for="home-select">Home Team</label>
-            <select id="home-select" aria-label="Select home team"></select>
-          </div>
+        <div class="custom-matchup-bar">
+          <button type="button" id="custom-matchup-toggle" class="inline-toggle-btn" aria-expanded="false" aria-controls="custom-matchup-panel">
+            + Custom matchup
+          </button>
+          <span class="custom-matchup-hint" id="custom-matchup-hint">Or pick any two teams in this league</span>
+        </div>
 
-          <div class="field-group">
-            <label for="away-select">Away Team</label>
-            <select id="away-select" aria-label="Select away team"></select>
+        <div class="custom-matchup-panel" id="custom-matchup-panel" hidden>
+          <div class="selector-grid">
+            <div class="field-group">
+              <label for="home-select">Home Team</label>
+              <select id="home-select" aria-label="Select home team"></select>
+            </div>
+
+            <div class="field-group">
+              <label for="away-select">Away Team</label>
+              <select id="away-select" aria-label="Select away team"></select>
+            </div>
           </div>
         </div>
 
         <div id="status-banner" class="status-banner" role="status" hidden>
-          <span id="status-message">Loading league matches...</span>
+          <span id="status-message">Loading league matches…</span>
           <button type="button" id="retry-btn" class="btn btn-secondary btn-sm" hidden>Retry</button>
         </div>
       </section>
 
-      <!-- 2. Hero Matchup Card -->
+      <!-- 2. Unified Hero Forecast Card -->
       <section class="card hero-card" id="hero-card" aria-live="polite">
         <div class="hero-meta-row">
-          <span class="kicker" id="hero-league-kicker">CORNER OUTLOOK</span>
+          <span class="kicker" id="hero-league-kicker">CORNERS OUTLOOK</span>
           <span class="meta-pill" id="hero-mode-pill" hidden>Manual Mode</span>
         </div>
 
         <div class="hero-header">
-          <div>
-            <h2 class="matchup-headline" id="matchup-headline">Select two teams</h2>
-            <p class="matchup-subline" id="matchup-subline">Loading current season corner records…</p>
-          </div>
-          <button type="button" id="save-match-btn" class="btn btn-outline save-btn">
-            <svg class="icon-svg" width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
-              <path d="M3.5 2.25C3.5 1.83579 3.83579 1.5 4.25 1.5H11.75C12.1642 1.5 12.5 1.83579 12.5 2.25V14.25L8 11.25L3.5 14.25V2.25Z" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/>
-            </svg>
-            <span id="save-match-label">Save to Compare</span>
-          </button>
+          <h2 class="matchup-headline" id="matchup-headline">Select two teams</h2>
+          <p class="matchup-subline" id="matchup-subline">Loading current season match records…</p>
         </div>
+
+        <div class="context-badge-row" id="context-badge-row" hidden></div>
 
         <div id="early-sample-banner" class="notice-strip" hidden>
           Early season data — treat as a rough guide.
@@ -82,20 +95,20 @@
 
         <div class="hero-projection-grid">
           <div class="total-projection">
-            <span class="projection-label">Projected Match Total</span>
+            <span class="projection-label" id="hero-total-label">Projected Match Total</span>
             <div class="projection-number-row">
               <span class="big-serif-number" id="hero-total-number">—</span>
-              <span class="projection-unit">corners</span>
+              <span class="projection-unit" id="hero-total-unit">corners</span>
             </div>
           </div>
 
           <div class="split-projection">
             <div class="split-labels">
-              <button type="button" id="split-home-btn" class="split-team-btn" title="View Home Team corner lines">
+              <button type="button" id="split-home-btn" class="split-team-btn" title="View Home Team lines">
                 <span class="split-team-name" id="split-home-name">Home</span>
                 <strong class="split-team-val" id="split-home-val">—</strong>
               </button>
-              <button type="button" id="split-away-btn" class="split-team-btn split-team-btn-right" title="View Away Team corner lines">
+              <button type="button" id="split-away-btn" class="split-team-btn split-team-btn-right" title="View Away Team lines">
                 <span class="split-team-name" id="split-away-name">Away</span>
                 <strong class="split-team-val" id="split-away-val">—</strong>
               </button>
@@ -104,33 +117,41 @@
               <div class="split-bar-home" id="split-bar-home" style="width: 50%"></div>
               <div class="split-bar-away" id="split-bar-away" style="width: 50%"></div>
             </div>
-            <p class="split-hint">Tap either team above to switch to their individual corner lines.</p>
+            <p class="split-hint">Tap either side above to focus on its individual lines.</p>
           </div>
         </div>
-        <div id="quadrant-pick-card" class="quadrant-pick-card" hidden>
-          <span class="quadrant-pick-label">THE QUADRANT PICK</span>
-          <div class="quadrant-pick-main">
-            <strong id="quadrant-pick-line">—</strong>
-            <span id="quadrant-pick-meta">—</span>
+
+        <!-- Quadrant Pick + Save Action Together -->
+        <div class="quadrant-pick-card" id="quadrant-pick-card" hidden>
+          <div class="quadrant-pick-info">
+            <span class="quadrant-pick-label" id="quadrant-pick-label">THE QUADRANT PICK</span>
+            <strong class="quadrant-pick-line" id="quadrant-pick-line">—</strong>
+            <span class="quadrant-pick-meta" id="quadrant-pick-meta">—</span>
           </div>
+          <button type="button" id="save-match-btn" class="btn btn-primary save-btn">
+            <svg class="icon-svg" width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+              <path d="M3.5 2.25C3.5 1.83579 3.83579 1.5 4.25 1.5H11.75C12.1642 1.5 12.5 1.83579 12.5 2.25V14.25L8 11.25L3.5 14.25V2.25Z" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/>
+            </svg>
+            <span id="save-match-label">Save to Compare</span>
+          </button>
         </div>
 
         <p class="takeaway-sentence" id="takeaway-sentence"></p>
 
-        <!-- Optional By Half Card (shown only when valid 1H/2H data exists for both teams) -->
+        <!-- Optional By Half Card (Corners 1H/2H or Goals HT/2H when available) -->
         <div class="by-half-card" id="by-half-card" hidden>
           <div class="by-half-header">
-            <span class="kicker">BY HALF</span>
-            <span class="by-half-note" id="by-half-note">Expected 1st &amp; 2nd half corners</span>
+            <span class="kicker" id="by-half-kicker">BY HALF</span>
+            <span class="by-half-note" id="by-half-note">Expected 1st &amp; 2nd half breakdown</span>
           </div>
           <div class="by-half-grid">
             <div class="half-stat">
-              <span class="half-label">1st Half Total</span>
+              <span class="half-label">1st Half</span>
               <strong class="half-val" id="half-1h-total">—</strong>
               <span class="half-split" id="half-1h-split">—</span>
             </div>
             <div class="half-stat">
-              <span class="half-label">2nd Half Total</span>
+              <span class="half-label">2nd Half</span>
               <strong class="half-val" id="half-2h-total">—</strong>
               <span class="half-split" id="half-2h-split">—</span>
             </div>
@@ -138,46 +159,31 @@
         </div>
       </section>
 
-      <!-- 3. Market Switcher & Interactive Distribution Chart -->
-      <section class="card market-section" aria-label="Corner distribution chart">
+      <!-- 3. Compact Paired Over/Under Lines Card -->
+      <section class="card lines-section" aria-label="Over and Under lines">
         <div class="section-header-row">
           <div>
-            <span class="kicker">CHANCE BY CORNER COUNT</span>
-            <h3 class="section-title" id="chart-market-title">Match Total Corners</h3>
-          </div>
-          <div class="market-tabs" role="tablist" aria-label="Corner market">
-            <button type="button" role="tab" class="market-tab is-active" id="tab-total" data-market="total" aria-selected="true">Match Total</button>
-            <button type="button" role="tab" class="market-tab" id="tab-home" data-market="home" aria-selected="false">Home Team</button>
-            <button type="button" role="tab" class="market-tab" id="tab-away" data-market="away" aria-selected="false">Away Team</button>
-          </div>
-        </div>
-
-        <div class="line-pills-row">
-          <span class="line-pills-label">Highlight line:</span>
-          <div class="line-pills" id="line-pills" role="group" aria-label="Select corner line"></div>
-        </div>
-
-        <div class="chart-wrapper" id="chart-wrapper">
-          <svg id="distribution-chart" class="distribution-chart" viewBox="0 0 680 270" role="img" aria-label="Corner count probability distribution"></svg>
-          <div id="chart-tooltip" class="chart-tooltip" hidden></div>
-        </div>
-
-        <div class="chart-legend">
-          <span class="legend-item"><span class="legend-swatch swatch-under"></span>Under <span id="legend-line-under">9.5</span></span>
-          <span class="legend-item"><span class="legend-swatch swatch-over"></span>Over <span id="legend-line-over">9.5</span></span>
-          <span class="legend-item"><span class="legend-dash"></span>Selected line</span>
-          <span class="legend-item" id="legend-simple-item" hidden><span class="legend-simple-line"></span>Simple baseline</span>
-        </div>
-      </section>
-
-      <!-- 4. Lines & Prices Table -->
-      <section class="card lines-section" aria-label="Lines and prices">
-        <div class="section-header-row">
-          <div>
-            <span class="kicker">LINES &amp; PRICES</span>
+            <span class="kicker">OVER / UNDER CHANCES</span>
             <h3 class="section-title" id="table-market-title">Match Total Lines</h3>
           </div>
-          <span class="table-subnote" id="table-unpredictability-note">Unpredictability: Normal</span>
+          <span class="table-subnote" id="table-unpredictability-note">Spread: Normal</span>
+        </div>
+
+        <div class="scope-tabs" role="tablist" aria-label="Line focus">
+          <button type="button" role="tab" class="scope-tab is-active" id="tab-total" data-scope="total" aria-selected="true">Match Total</button>
+          <button type="button" role="tab" class="scope-tab" id="tab-home" data-scope="home" aria-selected="false">Home</button>
+          <button type="button" role="tab" class="scope-tab" id="tab-away" data-scope="away" aria-selected="false">Away</button>
+        </div>
+
+        <div class="table-toolbar">
+          <label class="compact-switch" for="fair-odds-toggle">
+            <input type="checkbox" id="fair-odds-toggle">
+            <span>Fair odds</span>
+          </label>
+          <label class="compact-switch" for="bookie-mode-toggle">
+            <input type="checkbox" id="bookie-mode-toggle">
+            <span>Check bookie odds</span>
+          </label>
         </div>
 
         <div class="table-scroll">
@@ -185,30 +191,61 @@
             <thead>
               <tr>
                 <th scope="col">Line</th>
-                <th scope="col">Side</th>
-                <th scope="col">Our Chance</th>
-                <th scope="col" class="col-simple" hidden>vs. Simple</th>
-                <th scope="col">Fair Price</th>
-                <th scope="col">Bookie Odds</th>
-                <th scope="col">Verdict</th>
+                <th scope="col" class="th-over">Over</th>
+                <th scope="col" class="col-fair" hidden>O Fair</th>
+                <th scope="col" class="th-under">Under</th>
+                <th scope="col" class="col-fair" hidden>U Fair</th>
+                <th scope="col" class="col-simple" hidden>vs Simple</th>
+                <th scope="col" class="col-bookie" hidden>Odds &amp; Edge</th>
               </tr>
             </thead>
             <tbody id="lines-tbody"></tbody>
           </table>
         </div>
 
-        <p class="table-disclaimer">
-          Uses past corner totals only — injuries, tactics, and match script aren't included.
-          <a href="#methodology-section" id="table-how-link" class="editorial-link">How this works ↓</a>
-        </p>
+        <div class="table-footer-row">
+          <button type="button" id="toggle-all-lines-btn" class="text-action-btn" hidden>Show all lines</button>
+          <p class="table-disclaimer">
+            Based on past match totals only — injuries, lineups, and match script aren't factored in.
+          </p>
+        </div>
       </section>
 
-      <!-- 5. Collapsed-by-Default Fine-Tune & Manual Mode Drawer -->
-      <section class="drawer-section">
+      <!-- 4. Collapsed Accordion: Distribution Chart -->
+      <section class="accordion-section">
+        <details id="chart-accordion" class="editorial-accordion">
+          <summary class="accordion-summary">
+            <span>Distribution chart</span>
+            <span class="summary-meta" id="chart-summary-meta">Visual spread</span>
+          </summary>
+          <div class="accordion-body">
+            <div class="chart-header-inline">
+              <h3 class="section-title" id="chart-market-title">Match Total Distribution</h3>
+            </div>
+            <div class="line-pills-row">
+              <span class="line-pills-label">Highlight line:</span>
+              <div class="line-pills" id="line-pills" role="group" aria-label="Select line to highlight"></div>
+            </div>
+            <div class="chart-wrapper" id="chart-wrapper">
+              <svg id="distribution-chart" class="distribution-chart" viewBox="0 0 680 270" role="img" aria-label="Probability distribution chart"></svg>
+              <div id="chart-tooltip" class="chart-tooltip" hidden></div>
+            </div>
+            <div class="chart-legend">
+              <span class="legend-item"><span class="legend-swatch swatch-under"></span>Under <span id="legend-line-under">9.5</span></span>
+              <span class="legend-item"><span class="legend-swatch swatch-over"></span>Over <span id="legend-line-over">9.5</span></span>
+              <span class="legend-item"><span class="legend-dash"></span>Selected line</span>
+              <span class="legend-item" id="legend-simple-item" hidden><span class="legend-simple-line"></span>Simple baseline</span>
+            </div>
+          </div>
+        </details>
+      </section>
+
+      <!-- 5. Collapsed Accordion: Fine-tune & Manual Mode -->
+      <section class="accordion-section">
         <details id="fine-tune-drawer" class="editorial-accordion">
           <summary class="accordion-summary">
-            <span>Fine-tune &amp; Manual Mode</span>
-            <span class="summary-meta" id="drawer-summary-meta">Live League Data</span>
+            <span>Fine-tune &amp; manual mode</span>
+            <span class="summary-meta" id="drawer-summary-meta">Live Data</span>
           </summary>
 
           <div class="accordion-body">
@@ -220,9 +257,8 @@
               </div>
             </div>
 
-            <!-- Manual Mode Inputs -->
             <div class="manual-inputs-panel" id="manual-inputs-panel" hidden>
-              <p class="control-help">Enter your own team and league averages for cup ties or competitions outside the top 5 leagues.</p>
+              <p class="control-help" id="manual-mode-help">Enter your own team and league averages for cup ties or unlisted competitions.</p>
               <div class="manual-grid">
                 <div class="field-group">
                   <label for="manual-home-name">Home Team Label</label>
@@ -233,34 +269,33 @@
                   <input type="text" id="manual-away-name" value="Away Side" maxlength="40">
                 </div>
                 <div class="field-group">
-                  <label for="manual-home-won">Home Corners Won (avg)</label>
+                  <label for="manual-home-won" id="label-manual-home-won">Home For (avg)</label>
                   <input type="number" id="manual-home-won" value="5.8" min="0" step="0.1" inputmode="decimal">
                 </div>
                 <div class="field-group">
-                  <label for="manual-home-conc">Home Corners Conceded (avg)</label>
+                  <label for="manual-home-conc" id="label-manual-home-conc">Home Against (avg)</label>
                   <input type="number" id="manual-home-conc" value="4.2" min="0" step="0.1" inputmode="decimal">
                 </div>
                 <div class="field-group">
-                  <label for="manual-away-won">Away Corners Won (avg)</label>
+                  <label for="manual-away-won" id="label-manual-away-won">Away For (avg)</label>
                   <input type="number" id="manual-away-won" value="4.6" min="0" step="0.1" inputmode="decimal">
                 </div>
                 <div class="field-group">
-                  <label for="manual-away-conc">Away Corners Conceded (avg)</label>
+                  <label for="manual-away-conc" id="label-manual-away-conc">Away Against (avg)</label>
                   <input type="number" id="manual-away-conc" value="5.4" min="0" step="0.1" inputmode="decimal">
                 </div>
                 <div class="field-group">
-                  <label for="manual-lg-home">League Avg Home Corners</label>
+                  <label for="manual-lg-home" id="label-manual-lg-home">League Avg Home</label>
                   <input type="number" id="manual-lg-home" value="5.4" min="0" step="0.1" inputmode="decimal">
                 </div>
                 <div class="field-group">
-                  <label for="manual-lg-away">League Avg Away Corners</label>
+                  <label for="manual-lg-away" id="label-manual-lg-away">League Avg Away</label>
                   <input type="number" id="manual-lg-away" value="4.5" min="0" step="0.1" inputmode="decimal">
                 </div>
               </div>
-              <p class="validation-msg" id="manual-validation-msg" hidden>Please enter zero or positive numbers for all corner averages.</p>
+              <p class="validation-msg" id="manual-validation-msg" hidden>Please enter zero or positive numbers for all averages.</p>
             </div>
 
-            <!-- Live-Only Split & Window -->
             <div class="controls-two-col" id="live-controls-group">
               <div class="control-block">
                 <span class="control-label">Stats Split</span>
@@ -284,8 +319,8 @@
               <div class="control-block">
                 <span class="control-label">Estimate Style</span>
                 <div class="segmented-control" role="group" aria-label="Estimate style">
-                  <button type="button" class="seg-btn is-active" id="est-adjusted-btn" data-estimate="adjusted">Adjusted for league average</button>
-                  <button type="button" class="seg-btn" id="est-simple-btn" data-estimate="simple">Simple team average</button>
+                  <button type="button" class="seg-btn is-active" id="est-adjusted-btn" data-estimate="adjusted">League-adjusted</button>
+                  <button type="button" class="seg-btn" id="est-simple-btn" data-estimate="simple">Simple average</button>
                 </div>
               </div>
 
@@ -293,20 +328,19 @@
                 <label class="control-label" for="min-edge-input">Minimum edge %</label>
                 <div class="inline-input-row">
                   <input type="number" id="min-edge-input" class="compact-num-input" value="0" min="0" max="50" step="0.5" inputmode="decimal">
-                  <span class="input-suffix">% required to flag Good value</span>
+                  <span class="input-suffix">% to flag value</span>
                 </div>
               </div>
             </div>
 
-            <!-- Game Unpredictability Slider -->
             <div class="control-block slider-block">
               <div class="slider-header-row">
                 <label class="control-label" for="unpredictability-slider">
-                  Game Unpredictability (<span id="slider-market-label">Match Total</span>)
+                  Game Spread (<span id="slider-market-label">Match Total</span>)
                 </label>
                 <div class="slider-readout-group">
                   <span class="unpredictability-badge" id="unpredictability-badge">Normal</span>
-                  <button type="button" id="season-default-btn" class="btn btn-secondary btn-sm">Use Season Default</button>
+                  <button type="button" id="season-default-btn" class="btn btn-secondary btn-sm">Season Default</button>
                 </div>
               </div>
               <input type="range" id="unpredictability-slider" min="0" max="0.300" step="0.001" value="0.030">
@@ -316,48 +350,69 @@
                 <span>Wild</span>
               </div>
               <p class="control-help" id="early-league-unpredictability-note" hidden>
-                Fewer than 30 completed matches in this league so far — game unpredictability is still settling.
+                Fewer than 30 completed matches in this league so far — spread is still settling.
               </p>
             </div>
 
-            <!-- Toggle & Action Buttons -->
             <div class="drawer-footer-actions">
               <label class="toggle-row" for="simple-comparison-toggle">
                 <input type="checkbox" id="simple-comparison-toggle">
-                <span>Show Simple Comparison</span>
+                <span>Compare with simple Poisson baseline</span>
               </label>
 
               <div class="action-buttons-row">
-                <button type="button" id="refresh-odds-btn" class="btn btn-secondary">Refresh Sample Odds</button>
+                <button type="button" id="refresh-odds-btn" class="btn btn-secondary">Reset Sample Odds</button>
                 <button type="button" id="reset-settings-btn" class="btn btn-secondary">Reset Settings</button>
               </div>
             </div>
 
             <div class="danger-zone-row">
-              <span class="danger-hint">Saved matchups are stored in this browser.</span>
+              <span class="danger-hint">Saved matchups are kept on this device only.</span>
               <button type="button" id="clear-saved-btn" class="btn btn-destructive-outline">Clear Saved Matches</button>
             </div>
           </div>
         </details>
       </section>
 
-      <!-- 6. Saved Matchups Comparison Section -->
-      <section class="saved-section" id="saved-section" hidden aria-label="Saved matchups comparison">
-        <div class="section-header-row">
-          <div>
-            <span class="kicker">SAVED MATCHUPS</span>
-            <h3 class="section-title">Side-by-Side Watchlist</h3>
+      <!-- 6. Collapsed Accordion: Live League Data Snapshot -->
+      <section class="accordion-section">
+        <details id="league-data-accordion" class="editorial-accordion">
+          <summary class="accordion-summary">
+            <span>Live league data</span>
+            <span class="summary-meta" id="league-data-summary-meta">—</span>
+          </summary>
+          <div class="accordion-body">
+            <div class="league-data-grid" id="league-data-grid">
+              <div class="data-stat-tile">
+                <span class="data-stat-label">Completed Matches</span>
+                <strong class="data-stat-val" id="ld-matches">—</strong>
+              </div>
+              <div class="data-stat-tile">
+                <span class="data-stat-label">League Avg (Home / Away)</span>
+                <strong class="data-stat-val" id="ld-averages">—</strong>
+              </div>
+              <div class="data-stat-tile">
+                <span class="data-stat-label">Spread Model Active</span>
+                <strong class="data-stat-val" id="ld-model-mode">—</strong>
+              </div>
+              <div class="data-stat-tile">
+                <span class="data-stat-label">Weather Status (Corners)</span>
+                <strong class="data-stat-val" id="ld-weather-status">—</strong>
+              </div>
+            </div>
+            <div class="supported-markets-wrap">
+              <span class="control-label">Markets verified in this league's CSV</span>
+              <div class="supported-badges" id="ld-markets-badges"></div>
+            </div>
           </div>
-          <span class="saved-count-label" id="saved-count-label">0 saved</span>
-        </div>
-        <div class="saved-grid" id="saved-grid"></div>
+        </details>
       </section>
 
-      <!-- 7. Editorial Methodology Section -->
-      <section class="methodology-section" id="methodology-section">
+      <!-- 7. Collapsed Accordion: Methodology & Limits -->
+      <section class="accordion-section methodology-section" id="methodology-section">
         <details id="methodology-accordion" class="editorial-accordion">
           <summary class="accordion-summary">
-            <span>The Model &amp; Its Limits</span>
+            <span>How the model works &amp; limits</span>
             <span class="summary-meta">Methodology</span>
           </summary>
 
@@ -365,47 +420,40 @@
             <div class="method-block">
               <h4>What we use</h4>
               <p>
-                We take each team's recent corners won and conceded, adjust them against the current league average so an unusually busy or quiet division doesn't skew the numbers, and pass the expected corner count through a spread-aware count model (officially called a Negative Binomial model) to turn that average into exact Over/Under chances.
+                We take each team's recent match counts (for and against), adjust them relative to the current league average so an unusually busy or quiet division doesn't skew the projection, and pass the expected count through a spread-aware count model to convert that average into Over/Under chances. Blank or missing stats in the feed are ignored instead of treated as zero.
               </p>
             </div>
 
             <div class="method-block">
-              <h4>Why we chose it</h4>
+              <h4>Why weather only affects Corners</h4>
               <p>
-                Real football matches swing far more wildly than simpler classic formulas assume. One-way sieges, late chasing for an equalizer, and early red cards create clusters of corners that stretch both the low and high ends of a match total. Building in that extra spread keeps the model from looking falsely confident on extreme lines.
+                For Corners only, fixtures at mapped stadiums check Open-Meteo kickoff forecasts and apply a gentle trim for rain or strong wind. Unmapped stadiums are labeled explicitly as unmapped with zero adjustment rather than shown as clear weather. Goals, Shots, Fouls, and Cards never receive weather adjustments.
               </p>
             </div>
 
             <div class="method-block">
               <h4>Where it falls short</h4>
               <ul class="limits-list">
-                <li>
-                  <strong>Match script &amp; score state:</strong> An early goal, a team protecting a narrow lead, chasing a deficit, or a red card changes corner rates dramatically—and single-team forecasts do not account for the back-and-forth game script between the two sides (so they don't cover head-to-head markets like Most Corners or Corner Handicaps yet).
-                </li>
-                <li>
-                  <strong>Tactics &amp; team news:</strong> Missing wingers, set-piece specialists, sudden formation tweaks, manager changes, and individual defenders' clearance habits are not in the data.
-                </li>
-                <li>
-                  <strong>Early-season wobble:</strong> Early in the campaign—especially when fewer than 30 completed matches are available to gauge how wildly totals swing—both team averages and unpredictability estimates can shift quickly from week to week.
-                </li>
-                <li>
-                  <strong>Independent side totals:</strong> Match total and individual team lines are projected independently rather than modeling how one dominant side pinning the opponent back pushes the underdog's corners down.
-                </li>
-                <li>
-                  <strong>Opponent quality &amp; sharp bookmaker pricing:</strong> Recent schedules against top or bottom clubs skew short-term averages, and major-league bookmaker prices already reflect team news—so "Good value" badges are clues to inspect, never guarantees.
-                </li>
+                <li><strong>Match script &amp; score state:</strong> Early goals, red cards, or late chasing shift stat rates sharply and aren't known pre-match.</li>
+                <li><strong>Team news &amp; referees:</strong> Missing key players, formation tweaks, and referee strictness (huge for Cards and Fouls) aren't in the dataset.</li>
+                <li><strong>Early-season wobble:</strong> Below 30 completed league matches, both averages and spread estimates can swing week to week.</li>
+                <li><strong>Independent team lines:</strong> Match total and individual team counts are estimated independently rather than modeling game-state interaction.</li>
+                <li><strong>Cards definition:</strong> When red card columns are available alongside yellow cards, totals count yellow + red (otherwise yellow cards only). The active label always states which rule applies.</li>
               </ul>
             </div>
 
-            <!-- Nested Technical Note (STRICTLY contains all statistical/technical terms) -->
             <details id="technical-note-accordion" class="technical-accordion">
               <summary class="technical-summary">Technical note (for stats readers)</summary>
               <div id="technical-note-content" class="technical-body">
                 <p>
-                  <strong>Model parameterization:</strong> Each active market (Match Total <code>T</code>, Home <code>H</code>, Away <code>A</code>) uses an NB2 Negative Binomial distribution with mean <code>μ</code> and dispersion parameter <code>α = 1/r</code>, giving variance <code>Var(T) = μT + α × μT²</code>. When <code>α = 0</code>, the distribution collapses to pure Poisson (<code>Var = μ</code>, shape <code>r = ∞</code>). Probabilities are computed via a log-space recurrence using <code>Math.log1p</code> for numerical stability as <code>α → 0</code>.
+                  <strong>Model parameterization:</strong> Each market and scope uses an NB2 Negative Binomial distribution with mean <code>μ</code> and dispersion <code>α = 1/r</code>, giving variance <code>Var = μ + αμ²</code>. When estimated dispersion is zero (or underdispersed), the engine cleanly falls back to pure Poisson (<code>α = 0</code>, <code>Var = μ</code>, <code>r = ∞</code>). Probabilities use a log-space recurrence with <code>Math.log1p</code> for stability near <code>α → 0</code>.
                 </p>
 
                 <div class="tech-diag-grid" id="tech-diag-grid">
+                  <div class="tech-diag-item">
+                    <span class="tech-label">Active Engine</span>
+                    <strong class="tech-val" id="tech-model-type">—</strong>
+                  </div>
                   <div class="tech-diag-item">
                     <span class="tech-label">Residual sample (N_res)</span>
                     <strong class="tech-val" id="tech-n-res">—</strong>
@@ -415,28 +463,21 @@
                     <strong class="tech-val" id="tech-alphas">—</strong>
                   </div>
                   <div class="tech-diag-item">
-                    <span class="tech-label">Active market α / Shape r</span>
+                    <span class="tech-label">Active α / Shape r</span>
                     <strong class="tech-val" id="tech-active-alpha">—</strong>
                   </div>
                   <div class="tech-diag-item">
-                    <span class="tech-label">Fano factor Var/E (Total / Home / Away)</span>
+                    <span class="tech-label">Fano Var/E (Total / Home / Away)</span>
                     <strong class="tech-val" id="tech-fano">—</strong>
                   </div>
                   <div class="tech-diag-item">
-                    <span class="tech-label">Active Variance / Std Dev</span>
+                    <span class="tech-label">Variance / Std Dev · ΣP</span>
                     <strong class="tech-val" id="tech-var-sd">—</strong>
-                  </div>
-                  <div class="tech-diag-item">
-                    <span class="tech-label">PMF check ΣP(T)</span>
-                    <strong class="tech-val" id="tech-sum-p">—</strong>
                   </div>
                 </div>
 
                 <p>
-                  <strong>Dispersion estimation &amp; baseline:</strong> In Live mode, <code>α̂_T</code>, <code>α̂_H</code>, and <code>α̂_A</code> are estimated independently using a strictly chronological expanding-window residual loop (skipping the first 10 matches, with empirical Bayes shrinkage <code>k = 5</code> toward prior league averages—zero future data leakage). The optional "Simple Comparison" overlay runs the pure Poisson baseline (<code>α = 0</code>) side by side.
-                </p>
-                <p>
-                  <strong>Data pipeline &amp; roadmap:</strong> Match CSVs are sourced from <code>oladeeayo/open-matchday</code> via jsDelivr CDN with automatic GitHub Raw fallback (updated daily around 00:00 UTC; upcoming fixture times follow the feed's CET-1 convention and are converted to browser local time). Multi-season out-of-sample backtesting and closing-line value checks are planned for a future version.
+                  <strong>Chronological estimation:</strong> Live dispersion parameters are computed via an expanding-window residual loop (skipping the first 10 matches, empirical Bayes shrinkage <code>k = 5</code> toward prior league averages, zero future data leakage). Data comes from <code>oladeeayo/open-matchday</code> via jsDelivr CDN with GitHub Raw fallback.
                 </p>
               </div>
             </details>
@@ -448,24 +489,54 @@
     <footer class="site-footer">
       <p class="footer-title">About these numbers</p>
       <p class="footer-copy">
-        Forecasts draw from real match corner counts updated once daily (not live in-play) and are meant as a smart guide rather than a guarantee.
-        Match data via <a href="https://github.com/oladeeayo/open-matchday" target="_blank" rel="noopener noreferrer" class="editorial-link">open-matchday</a> (informational, non-commercial use).
+        Forecasts pull real match counts updated once daily (weather refreshes every 30 minutes for mapped venues on Corners only) and are meant as an analytical guide, never a guarantee.
+        Match data via <a href="https://github.com/oladeeayo/open-matchday" target="_blank" rel="noopener noreferrer" class="editorial-link">open-matchday</a>.
       </p>
     </footer>
   </div>
-    <div id="guide-modal" class="guide-modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="guide-modal-title" hidden>
-      <div class="guide-modal">
-        <button id="close-guide-btn" type="button" class="guide-close-btn" aria-label="Close guide">&times;</button>
-        <p class="guide-kicker">QUICK GUIDE</p>
-        <h2 id="guide-modal-title">How to use The Quadrant</h2>
-        <ol class="guide-steps">
-          <li>Pick a <strong>League</strong> and <strong>Upcoming Match</strong>, or select any Home and Away teams manually.</li>
-          <li>Check the <strong>Projected Match Total</strong> and <strong>The Quadrant Pick</strong> for the strongest playable line (7.5–12.5) and its Fair Price.</li>
-          <li>Tap either team to view individual team corner lines, or use <strong>Save to Compare</strong> to keep matchups side by side.</li>
-        </ol>
-        <button id="guide-got-it-btn" type="button" class="guide-primary-btn">Got it</button>
+
+  <!-- Draggable Floating Saved Matchups Bubble -->
+  <button type="button" id="saved-bubble" class="saved-bubble" hidden aria-label="Open saved matchups" aria-haspopup="dialog" aria-expanded="false">
+    <svg width="20" height="20" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+      <path d="M5 3.25C5 2.55964 5.55964 2 6.25 2H13.75C14.4404 2 15 2.55964 15 3.25V17.5L10 14L5 17.5V3.25Z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/>
+    </svg>
+    <span class="saved-bubble-badge" id="saved-bubble-badge">0</span>
+  </button>
+
+  <!-- Slide-Up Saved Matchups Bottom Sheet -->
+  <div id="saved-sheet-backdrop" class="sheet-backdrop" hidden></div>
+  <section id="saved-sheet" class="saved-sheet" role="dialog" aria-modal="true" aria-labelledby="saved-sheet-title" hidden>
+    <div class="sheet-handle-bar" aria-hidden="true"></div>
+    <div class="sheet-header">
+      <div>
+        <h2 class="sheet-title" id="saved-sheet-title">Saved Matchups</h2>
+        <span class="sheet-count" id="saved-sheet-count">0 saved</span>
+      </div>
+      <div class="sheet-header-actions">
+        <button type="button" id="copy-shortlist-btn" class="btn btn-secondary btn-sm">Copy shortlist</button>
+        <button type="button" id="sheet-clear-all-btn" class="btn btn-destructive-outline btn-sm">Clear all</button>
+        <button type="button" id="close-saved-sheet-btn" class="sheet-close-btn" aria-label="Close saved matchups">&times;</button>
       </div>
     </div>
+    <p class="copy-feedback" id="copy-feedback" hidden>Shortlist copied to clipboard.</p>
+    <div class="sheet-body" id="saved-sheet-list"></div>
+    <p class="sheet-empty" id="saved-sheet-empty" hidden>No saved matchups yet. Tap <strong>Save to Compare</strong> on any pick.</p>
+  </section>
+
+  <!-- Quick Guide Modal -->
+  <div id="guide-modal" class="guide-modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="guide-modal-title" hidden>
+    <div class="guide-modal">
+      <button id="close-guide-btn" type="button" class="guide-close-btn" aria-label="Close guide">&times;</button>
+      <p class="guide-kicker">QUICK GUIDE</p>
+      <h2 id="guide-modal-title">How to use The Quadrant</h2>
+      <ol class="guide-steps">
+        <li>Start by picking a <strong>Market</strong> pill at the top (Corners, Goals, Shots, Fouls, or Cards). Unsupported leagues hide automatically.</li>
+        <li>Choose a <strong>League</strong> and <strong>Upcoming Match</strong>, or tap <strong>+ Custom matchup</strong> to compare any two clubs.</li>
+        <li>Check <strong>The Quadrant Pick</strong> for the strongest playable line, and tap <strong>Save to Compare</strong> to collect picks in the draggable floating bubble.</li>
+      </ol>
+      <button id="guide-got-it-btn" type="button" class="guide-primary-btn">Got it</button>
+    </div>
+  </div>
 
   <script src="./app.js" defer></script>
 </body>
