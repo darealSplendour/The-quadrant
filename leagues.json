@@ -9,35 +9,198 @@
       "name": "Premier League",
       "country": "England",
       "folder": "ENG_1_premier-league",
-      "enabled": true
+      "enabled": true,
+      "weatherSupported": true,
+      "defaultMarkets": ["corners", "goals", "shots", "fouls", "cards"]
     },
     {
       "id": "esp-la-liga",
       "name": "La Liga",
       "country": "Spain",
       "folder": "ESP_1_la-liga",
-      "enabled": true
+      "enabled": true,
+      "weatherSupported": true,
+      "defaultMarkets": ["corners", "goals", "shots", "fouls", "cards"]
     },
     {
       "id": "ger-bundesliga",
       "name": "Bundesliga",
       "country": "Germany",
       "folder": "GER_1_bundesliga",
-      "enabled": true
+      "enabled": true,
+      "weatherSupported": false,
+      "defaultMarkets": ["corners", "goals", "shots", "fouls", "cards"]
     },
     {
       "id": "ita-serie-a",
       "name": "Serie A",
       "country": "Italy",
       "folder": "ITA_1_serie-a",
-      "enabled": true
+      "enabled": true,
+      "weatherSupported": true,
+      "defaultMarkets": ["corners", "goals", "shots", "fouls", "cards"]
     },
     {
       "id": "fra-ligue-1",
       "name": "Ligue 1",
       "country": "France",
       "folder": "FRA_1_ligue-1",
-      "enabled": true
+      "enabled": true,
+      "weatherSupported": false,
+      "defaultMarkets": ["corners", "goals", "shots", "fouls", "cards"]
+    },
+    {
+      "id": "eng-championship",
+      "name": "EFL Championship",
+      "country": "England",
+      "folder": "ENG_2_championship",
+      "enabled": true,
+      "weatherSupported": false,
+      "defaultMarkets": ["corners", "goals", "shots", "fouls", "cards"]
+    },
+    {
+      "id": "eng-league-one",
+      "name": "EFL League One",
+      "country": "England",
+      "folder": "ENG_3_league-one",
+      "enabled": true,
+      "weatherSupported": false,
+      "defaultMarkets": ["corners", "goals", "shots", "fouls", "cards"]
+    },
+    {
+      "id": "eng-league-two",
+      "name": "EFL League Two",
+      "country": "England",
+      "folder": "ENG_4_league-two",
+      "enabled": true,
+      "weatherSupported": false,
+      "defaultMarkets": ["corners", "goals", "shots", "fouls", "cards"]
+    },
+    {
+      "id": "eng-national-league",
+      "name": "National League",
+      "country": "England",
+      "folder": "ENG_5_national-league",
+      "enabled": true,
+      "weatherSupported": false,
+      "defaultMarkets": ["corners", "goals", "shots", "fouls", "cards"]
+    },
+    {
+      "id": "sco-premiership",
+      "name": "Scottish Premiership",
+      "country": "Scotland",
+      "folder": "SCO_1_premiership",
+      "enabled": true,
+      "weatherSupported": false,
+      "defaultMarkets": ["corners", "goals", "shots", "fouls", "cards"]
+    },
+    {
+      "id": "sco-championship",
+      "name": "Scottish Championship",
+      "country": "Scotland",
+      "folder": "SCO_2_championship",
+      "enabled": true,
+      "weatherSupported": false,
+      "defaultMarkets": ["corners", "goals", "shots", "fouls", "cards"]
+    },
+    {
+      "id": "sco-league-one",
+      "name": "Scottish League One",
+      "country": "Scotland",
+      "folder": "SCO_3_league-one",
+      "enabled": true,
+      "weatherSupported": false,
+      "defaultMarkets": ["corners", "goals", "shots", "fouls", "cards"]
+    },
+    {
+      "id": "sco-league-two",
+      "name": "Scottish League Two",
+      "country": "Scotland",
+      "folder": "SCO_4_league-two",
+      "enabled": true,
+      "weatherSupported": false,
+      "defaultMarkets": ["corners", "goals", "shots", "fouls", "cards"]
+    },
+    {
+      "id": "ger-2-bundesliga",
+      "name": "2. Bundesliga",
+      "country": "Germany",
+      "folder": "GER_2_2-bundesliga",
+      "enabled": true,
+      "weatherSupported": false,
+      "defaultMarkets": ["corners", "goals", "shots", "fouls", "cards"]
+    },
+    {
+      "id": "por-primeira-liga",
+      "name": "Primeira Liga",
+      "country": "Portugal",
+      "folder": "POR_1_primeira-liga",
+      "enabled": true,
+      "weatherSupported": false,
+      "defaultMarkets": ["corners", "goals", "shots", "fouls", "cards"]
+    },
+    {
+      "id": "ned-eredivisie",
+      "name": "Eredivisie",
+      "country": "Netherlands",
+      "folder": "NED_1_eredivisie",
+      "enabled": true,
+      "weatherSupported": false,
+      "defaultMarkets": ["corners", "goals", "shots", "fouls", "cards"]
+    },
+    {
+      "id": "bel-pro-league",
+      "name": "Belgian Pro League",
+      "country": "Belgium",
+      "folder": "BEL_1_pro-league",
+      "enabled": true,
+      "weatherSupported": false,
+      "defaultMarkets": ["corners", "goals", "shots", "fouls", "cards"]
+    },
+    {
+      "id": "tur-super-lig",
+      "name": "Süper Lig",
+      "country": "Turkey",
+      "folder": "TUR_1_super-lig",
+      "enabled": true,
+      "weatherSupported": false,
+      "defaultMarkets": ["corners", "goals", "shots", "fouls", "cards"]
+    },
+    {
+      "id": "gre-super-league",
+      "name": "Super League Greece",
+      "country": "Greece",
+      "folder": "GRE_1_super-league",
+      "enabled": true,
+      "weatherSupported": false,
+      "defaultMarkets": ["corners", "goals", "shots", "fouls", "cards"]
+    },
+    {
+      "id": "esp-segunda-division",
+      "name": "Segunda División",
+      "country": "Spain",
+      "folder": "ESP_2_segunda-division",
+      "enabled": true,
+      "weatherSupported": false,
+      "defaultMarkets": ["goals"]
+    },
+    {
+      "id": "ita-serie-b",
+      "name": "Serie B",
+      "country": "Italy",
+      "folder": "ITA_2_serie-b",
+      "enabled": true,
+      "weatherSupported": false,
+      "defaultMarkets": ["goals"]
+    },
+    {
+      "id": "fra-ligue-2",
+      "name": "Ligue 2",
+      "country": "France",
+      "folder": "FRA_2_ligue-2",
+      "enabled": true,
+      "weatherSupported": false,
+      "defaultMarkets": ["goals"]
     }
   ]
 }
