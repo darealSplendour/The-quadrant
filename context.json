@@ -5,9 +5,9 @@
     "kickoff_utc": "2026-12-26T12:30:00+00:00",
     "weather": {
       "status": "ok",
-      "temp_c": 11.8,
+      "temp_c": 11.9,
       "precip_mm": 0.0,
-      "wind_kmh": 26.6,
+      "wind_kmh": 25.6,
       "adj_pct": -0.02,
       "note": "Light rain or breezy (-2%)",
       "applies_to": [
@@ -118,9 +118,9 @@
     "kickoff_utc": "2026-12-26T17:30:00+00:00",
     "weather": {
       "status": "ok",
-      "temp_c": 7.1,
-      "precip_mm": 0.1,
-      "wind_kmh": 18.0,
+      "temp_c": 6.8,
+      "precip_mm": 0.0,
+      "wind_kmh": 17.6,
       "adj_pct": 0.0,
       "note": "Clear / calm",
       "applies_to": [
@@ -231,11 +231,11 @@
     "kickoff_utc": "2026-12-29T19:30:00+00:00",
     "weather": {
       "status": "ok",
-      "temp_c": 6.6,
-      "precip_mm": 0.0,
-      "wind_kmh": 13.0,
-      "adj_pct": 0.0,
-      "note": "Clear / calm",
+      "temp_c": 7.9,
+      "precip_mm": 1.7,
+      "wind_kmh": 20.9,
+      "adj_pct": -0.02,
+      "note": "Light rain or breezy (-2%)",
       "applies_to": [
         "corners"
       ]
@@ -410,11 +410,11 @@
     "kickoff_utc": "2026-12-30T20:15:00+00:00",
     "weather": {
       "status": "ok",
-      "temp_c": 5.1,
+      "temp_c": 4.4,
       "precip_mm": 0.0,
-      "wind_kmh": 20.9,
-      "adj_pct": -0.02,
-      "note": "Light rain or breezy (-2%)",
+      "wind_kmh": 18.0,
+      "adj_pct": 0.0,
+      "note": "Clear / calm",
       "applies_to": [
         "corners"
       ]
@@ -450,5 +450,30 @@
       "note": "Normal"
     },
     "league": "eng-premier-league"
+  },
+  "2027-01-01_Leeds_vs_Everton": {
+    "league": "eng-premier-league",
+    "home": "Leeds",
+    "away": "Everton",
+    "kickoff_utc": "2027-01-01T20:00:00+00:00",
+    "weather": {
+      "status": "ok",
+      "temp_c": 2.9,
+      "precip_mm": 0.1,
+      "wind_kmh": 9.0,
+      "adj_pct": 0.0,
+      "note": "Clear / calm",
+      "applies_to": [
+        "corners"
+      ]
+    },
+    "team_news": {
+      "adj_pct": 0.0,
+      "note": "No update yet"
+    },
+    "game_script": {
+      "adj_pct": 0.0,
+      "note": "Normal"
+    }
   }
 }
