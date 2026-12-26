@@ -205,13 +205,20 @@
           </table>
         </div>
 
-        <div class="table-footer-row">
-          <button type="button" id="toggle-all-lines-btn" class="text-action-btn" hidden>Show all lines</button>
+          <div class="table-footer-row">
+          <div class="table-footer-bar">
+            <button type="button" id="toggle-all-lines-btn" class="text-action-btn" hidden>Show all lines</button>
+            <label class="compact-switch" for="step-one-toggle" id="step-one-wrap" hidden>
+              <input type="checkbox" id="step-one-toggle">
+              <span>Step by 1</span>
+            </label>
+          </div>
           <p class="table-disclaimer">
             Based on past match totals only — injuries, lineups, and match script aren't factored in.
           </p>
         </div>
       </section>
+
 
       <!-- 4. Collapsed Accordion: Distribution Chart -->
       <section class="accordion-section">
