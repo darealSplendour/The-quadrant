@@ -5,9 +5,9 @@
     "kickoff_utc": "2026-12-26T12:30:00+00:00",
     "weather": {
       "status": "ok",
-      "temp_c": 11.9,
+      "temp_c": 12.0,
       "precip_mm": 0.0,
-      "wind_kmh": 25.6,
+      "wind_kmh": 29.2,
       "adj_pct": -0.02,
       "note": "Light rain or breezy (-2%)",
       "applies_to": [
@@ -118,11 +118,11 @@
     "kickoff_utc": "2026-12-26T17:30:00+00:00",
     "weather": {
       "status": "ok",
-      "temp_c": 6.8,
+      "temp_c": 6.3,
       "precip_mm": 0.0,
-      "wind_kmh": 17.6,
-      "adj_pct": 0.0,
-      "note": "Clear / calm",
+      "wind_kmh": 23.8,
+      "adj_pct": -0.02,
+      "note": "Light rain or breezy (-2%)",
       "applies_to": [
         "corners"
       ]
