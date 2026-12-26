@@ -118,9 +118,9 @@
     "kickoff_utc": "2026-12-26T17:30:00+00:00",
     "weather": {
       "status": "ok",
-      "temp_c": 6.8,
-      "precip_mm": 0.1,
-      "wind_kmh": 20.2,
+      "temp_c": 7.2,
+      "precip_mm": 0.8,
+      "wind_kmh": 17.3,
       "adj_pct": -0.02,
       "note": "Light rain or breezy (-2%)",
       "applies_to": [
@@ -463,6 +463,260 @@
       "wind_kmh": 7.2,
       "adj_pct": 0.0,
       "note": "Clear / calm",
+      "applies_to": [
+        "corners"
+      ]
+    },
+    "team_news": {
+      "adj_pct": 0.0,
+      "note": "No update yet"
+    },
+    "game_script": {
+      "adj_pct": 0.0,
+      "note": "Normal"
+    }
+  },
+  "2027-01-02_Brighton_vs_Man Utd": {
+    "league": "eng-premier-league",
+    "home": "Brighton",
+    "away": "Man Utd",
+    "kickoff_utc": "2027-01-02T12:30:00+00:00",
+    "weather": {
+      "status": "unmapped",
+      "adj_pct": 0.0,
+      "note": "Venue unmapped",
+      "applies_to": [
+        "corners"
+      ]
+    },
+    "team_news": {
+      "adj_pct": 0.0,
+      "note": "No update yet"
+    },
+    "game_script": {
+      "adj_pct": 0.0,
+      "note": "Normal"
+    }
+  },
+  "2027-01-02_Arsenal_vs_Ipswich": {
+    "league": "eng-premier-league",
+    "home": "Arsenal",
+    "away": "Ipswich",
+    "kickoff_utc": "2027-01-02T15:00:00+00:00",
+    "weather": {
+      "status": "unmapped",
+      "adj_pct": 0.0,
+      "note": "Venue unmapped",
+      "applies_to": [
+        "corners"
+      ]
+    },
+    "team_news": {
+      "adj_pct": 0.0,
+      "note": "No update yet"
+    },
+    "game_script": {
+      "adj_pct": 0.0,
+      "note": "Normal"
+    }
+  },
+  "2027-01-02_Brentford_vs_Crystal Palace": {
+    "league": "eng-premier-league",
+    "home": "Brentford",
+    "away": "Crystal Palace",
+    "kickoff_utc": "2027-01-02T15:00:00+00:00",
+    "weather": {
+      "status": "unmapped",
+      "adj_pct": 0.0,
+      "note": "Venue unmapped",
+      "applies_to": [
+        "corners"
+      ]
+    },
+    "team_news": {
+      "adj_pct": 0.0,
+      "note": "No update yet"
+    },
+    "game_script": {
+      "adj_pct": 0.0,
+      "note": "Normal"
+    }
+  },
+  "2027-01-02_Liverpool_vs_Coventry": {
+    "league": "eng-premier-league",
+    "home": "Liverpool",
+    "away": "Coventry",
+    "kickoff_utc": "2027-01-02T15:00:00+00:00",
+    "weather": {
+      "status": "ok",
+      "temp_c": 7.7,
+      "precip_mm": 0.1,
+      "wind_kmh": 13.2,
+      "adj_pct": 0.0,
+      "note": "Clear / calm",
+      "applies_to": [
+        "corners"
+      ]
+    },
+    "team_news": {
+      "adj_pct": 0.0,
+      "note": "No update yet"
+    },
+    "game_script": {
+      "adj_pct": 0.0,
+      "note": "Normal"
+    }
+  },
+  "2027-01-02_Nott'm Forest_vs_Fulham": {
+    "league": "eng-premier-league",
+    "home": "Nott'm Forest",
+    "away": "Fulham",
+    "kickoff_utc": "2027-01-02T15:00:00+00:00",
+    "weather": {
+      "status": "unmapped",
+      "adj_pct": 0.0,
+      "note": "Venue unmapped",
+      "applies_to": [
+        "corners"
+      ]
+    },
+    "team_news": {
+      "adj_pct": 0.0,
+      "note": "No update yet"
+    },
+    "game_script": {
+      "adj_pct": 0.0,
+      "note": "Normal"
+    }
+  },
+  "2027-01-02_Sunderland_vs_Hull": {
+    "league": "eng-premier-league",
+    "home": "Sunderland",
+    "away": "Hull",
+    "kickoff_utc": "2027-01-02T15:00:00+00:00",
+    "weather": {
+      "status": "unmapped",
+      "adj_pct": 0.0,
+      "note": "Venue unmapped",
+      "applies_to": [
+        "corners"
+      ]
+    },
+    "team_news": {
+      "adj_pct": 0.0,
+      "note": "No update yet"
+    },
+    "game_script": {
+      "adj_pct": 0.0,
+      "note": "Normal"
+    }
+  },
+  "2027-01-02_Rayo Vallecano_vs_Atlético de Madrid": {
+    "league": "esp-la-liga",
+    "home": "Rayo Vallecano",
+    "away": "Atlético de Madrid",
+    "kickoff_utc": "2027-01-02T13:00:00+00:00",
+    "weather": {
+      "status": "ok",
+      "temp_c": 5.6,
+      "precip_mm": 0.0,
+      "wind_kmh": 15.8,
+      "adj_pct": 0.0,
+      "note": "Clear / calm",
+      "applies_to": [
+        "corners"
+      ]
+    },
+    "team_news": {
+      "adj_pct": 0.0,
+      "note": "No update yet"
+    },
+    "game_script": {
+      "adj_pct": 0.0,
+      "note": "Normal"
+    }
+  },
+  "2027-01-02_Levante UD_vs_Valencia CF": {
+    "league": "esp-la-liga",
+    "home": "Levante UD",
+    "away": "Valencia CF",
+    "kickoff_utc": "2027-01-02T15:15:00+00:00",
+    "weather": {
+      "status": "ok",
+      "temp_c": 12.8,
+      "precip_mm": 0.0,
+      "wind_kmh": 15.4,
+      "adj_pct": 0.0,
+      "note": "Clear / calm",
+      "applies_to": [
+        "corners"
+      ]
+    },
+    "team_news": {
+      "adj_pct": 0.0,
+      "note": "No update yet"
+    },
+    "game_script": {
+      "adj_pct": 0.0,
+      "note": "Normal"
+    }
+  },
+  "2027-01-02_Cagliari_vs_Genoa": {
+    "league": "ita-serie-a",
+    "home": "Cagliari",
+    "away": "Genoa",
+    "kickoff_utc": "2027-01-02T11:30:00+00:00",
+    "weather": {
+      "status": "ok",
+      "temp_c": 12.5,
+      "precip_mm": 0.1,
+      "wind_kmh": 24.1,
+      "adj_pct": -0.02,
+      "note": "Light rain or breezy (-2%)",
+      "applies_to": [
+        "corners"
+      ]
+    },
+    "team_news": {
+      "adj_pct": 0.0,
+      "note": "No update yet"
+    },
+    "game_script": {
+      "adj_pct": 0.0,
+      "note": "Normal"
+    }
+  },
+  "2027-01-02_Fiorentina_vs_Lazio": {
+    "league": "ita-serie-a",
+    "home": "Fiorentina",
+    "away": "Lazio",
+    "kickoff_utc": "2027-01-02T14:00:00+00:00",
+    "weather": {
+      "status": "unmapped",
+      "adj_pct": 0.0,
+      "note": "Venue unmapped",
+      "applies_to": [
+        "corners"
+      ]
+    },
+    "team_news": {
+      "adj_pct": 0.0,
+      "note": "No update yet"
+    },
+    "game_script": {
+      "adj_pct": 0.0,
+      "note": "Normal"
+    }
+  },
+  "2027-01-02_Torino_vs_Venezia": {
+    "league": "ita-serie-a",
+    "home": "Torino",
+    "away": "Venezia",
+    "kickoff_utc": "2027-01-02T14:00:00+00:00",
+    "weather": {
+      "status": "unmapped",
+      "adj_pct": 0.0,
+      "note": "Venue unmapped",
       "applies_to": [
         "corners"
       ]
