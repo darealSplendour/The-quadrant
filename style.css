@@ -1783,6 +1783,11 @@ input[type="range"] {
     align-items: center;
   }
 }
+/* === Mobile Polish, Pill Toggles & Step-by-1 Row === */
+[hidden] {
+  display: none !important;
+}
+
 body {
   padding-bottom: calc(24px + env(safe-area-inset-bottom));
 }
@@ -1792,6 +1797,137 @@ input {
   font-size: 16px;
 }
 
-table {
+/* Top toggles (Fair odds / Bookie odds) */
+.table-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+/* Rounded pill style for Fair odds, Bookie odds & Step by 1 */
+.compact-switch {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 40px;
+  padding: 0 14px;
+  border-radius: 999px;
+  border: 1px solid #d5cfc2;
+  background: #faf7f0;
+  color: #23302a;
+  font-size: 0.875rem;
+  font-weight: 600;
+  line-height: 1;
+  cursor: pointer;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+}
+
+.compact-switch input[type="checkbox"] {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+  margin: 0;
+  pointer-events: none;
+}
+
+.compact-switch span {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.compact-switch span::before {
+  content: "";
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  border: 1.5px solid #8a8f89;
+  background: transparent;
+  box-sizing: border-box;
+  transition: background-color 0.15s ease, border-color 0.15s ease;
+}
+
+.compact-switch:has(input:checked) {
+  background: #14533c;
+  border-color: #14533c;
+  color: #fffdf8;
+}
+
+.compact-switch:has(input:checked) span::before {
+  background: #fffdf8;
+  border-color: #fffdf8;
+  box-shadow: inset 0 0 0 2.5px #14533c;
+}
+
+.compact-switch:focus-within {
+  outline: 2px solid #14533c;
+  outline-offset: 2px;
+}
+
+/* Footer bar: Show all lines (left) + Step by 1 (right) */
+.table-footer-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 8px;
+}
+
+.text-action-btn {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 4px 2px;
+}
+
+.table-disclaimer {
+  color: #4f5752;
+}
+
+/* Horizontal scroll safety net + aligned decimals */
+.table-scroll {
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+.lines-table {
   font-variant-numeric: tabular-nums;
+}
+
+/* Row shading & Closest pill (activate once we wire app.js next) */
+.lines-table tbody tr[style*="--over-pct"] {
+  background-image: linear-gradient(
+    90deg,
+    rgba(20, 83, 60, 0.09) var(--over-pct),
+    transparent var(--over-pct)
+  );
+}
+
+.closest-badge {
+  display: inline-block;
+  margin-left: 6px;
+  padding: 2px 6px;
+  border-radius: 999px;
+  background: rgba(20, 83, 60, 0.12);
+  color: #14533c;
+  font-size: 0.65rem;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  vertical-align: middle;
+}
+
+/* Keep saved matchups bubble anchored bottom-right by default */
+.saved-bubble {
+  left: auto;
+  top: auto;
+  right: 16px;
+  bottom: calc(16px + env(safe-area-inset-bottom));
 }
