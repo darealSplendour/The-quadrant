@@ -1783,3 +1783,15 @@ input[type="range"] {
     align-items: center;
   }
 }
+body {
+  padding-bottom: calc(24px + env(safe-area-inset-bottom));
+}
+
+select,
+input {
+  font-size: 16px;
+}
+
+table {
+  font-variant-numeric: tabular-nums;
+}
