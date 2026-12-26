@@ -232,10 +232,10 @@
     "weather": {
       "status": "ok",
       "temp_c": 8.4,
-      "precip_mm": 0.0,
+      "precip_mm": 0.7,
       "wind_kmh": 19.4,
-      "adj_pct": 0.0,
-      "note": "Clear / calm",
+      "adj_pct": -0.02,
+      "note": "Light rain or breezy (-2%)",
       "applies_to": [
         "corners"
       ]
