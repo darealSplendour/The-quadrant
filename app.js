@@ -1849,7 +1849,41 @@
     return allLines.filter((l) => ranked.includes(l));
   }
 
+    let lastLinesTableArgs = null;
+
+  function getDisplayLines(baseLines, marketId) {
+    const mId = String(marketId || "").toLowerCase();
+    const canStep = mId === "shots" || mId === "fouls";
+    const stepWrap = document.getElementById("step-one-wrap");
+    const stepToggle = document.getElementById("step-one-toggle");
+
+    if (stepWrap) stepWrap.hidden = !canStep;
+
+    if (stepToggle && !stepToggle.dataset.bound) {
+      stepToggle.dataset.bound = "1";
+      stepToggle.addEventListener("change", () => {
+        if (lastLinesTableArgs) {
+          renderLinesTable(...lastLinesTableArgs);
+        }
+      });
+    }
+
+    if (!canStep || !stepToggle || !stepToggle.checked || !baseLines || baseLines.length < 2) {
+      return baseLines;
+    }
+
+    const first = Math.min(...baseLines.map(Number));
+    const last = Math.max(...baseLines.map(Number));
+    const out = [];
+    for (let v = first; v <= last + 1e-9; v += 1) {
+      out.push(Number(v.toFixed(1)));
+    }
+    return out;
+  }
+
   function renderLinesTable(forecast, pmfModel, pmfSimple, activeLine, meta, allLines) {
+    lastLinesTableArgs = [forecast, pmfModel, pmfSimple, activeLine, meta, allLines];
+
     const showFair = state.settings.showFairOdds;
     const showBookie = state.settings.showBookieOdds;
     const showSimple = state.settings.showSimpleComparison;
@@ -1860,13 +1894,24 @@
 
     const { key: oddsKey, merged: oddsMap } = getOrInitMarketOdds(forecast, meta.scope, pmfModel);
     const minEdge = state.settings.minEdgePct;
-    const visibleLines = getVisibleLines(allLines, meta.mu, activeLine);
+    const tableLines = getDisplayLines(allLines, forecast.statMarket);
+    const visibleLines = getVisibleLines(tableLines, meta.mu, activeLine);
 
-    if (allLines.length > 5) {
+    let closestLine = null;
+    let closestDist = Infinity;
+    tableLines.forEach((l) => {
+      const d = Math.abs(l - meta.mu);
+      if (d < closestDist) {
+        closestDist = d;
+        closestLine = l;
+      }
+    });
+
+    if (tableLines.length > 5) {
       els.toggleAllLinesBtn.hidden = false;
       els.toggleAllLinesBtn.textContent = state.showAllLines
         ? "Show closest 5 lines"
-        : `Show all ${allLines.length} lines`;
+        : `Show all ${tableLines.length} lines`;
     } else {
       els.toggleAllLinesBtn.hidden = true;
     }
@@ -1879,8 +1924,9 @@
 
       const tr = document.createElement("tr");
       if (line === activeLine) tr.classList.add("is-line-selected");
+      tr.style.setProperty("--over-pct", `${(pOver * 100).toFixed(1)}%`);
 
-      // Line button
+      // Line button + Closest badge
       const tdLine = document.createElement("td");
       const btn = document.createElement("button");
       btn.type = "button";
@@ -1891,6 +1937,12 @@
         renderMarketArea(forecast);
       });
       tdLine.appendChild(btn);
+      if (line === closestLine) {
+        const badge = document.createElement("span");
+        badge.className = "closest-badge";
+        badge.textContent = "Closest";
+        tdLine.appendChild(badge);
+      }
       tr.appendChild(tdLine);
 
       // Over %
@@ -1936,6 +1988,7 @@
         const tdBookie = document.createElement("td");
         const wrap = document.createElement("div");
         wrap.className = "bookie-pair-wrap";
+        const userSetForKey = state.bookieOddsUser.get(oddsKey) || {};
 
         [
           { sideKey: "over", sideCode: "O", prob: pOver },
@@ -1954,7 +2007,11 @@
           inp.inputMode = "decimal";
           inp.className = "odds-input";
           inp.setAttribute("aria-label", `${meta.shortLabel} ${sideCode === "O" ? "Over" : "Under"} ${line} odds`);
-          inp.value = oddsMap[line][sideKey];
+
+          const savedVal = userSetForKey[line] && userSetForKey[line][sideKey];
+          inp.value = savedVal !== undefined
+            ? savedVal
+            : (oddsMap[line] && oddsMap[line][sideKey] !== undefined ? oddsMap[line][sideKey] : "");
 
           const verdict = document.createElement("span");
           const paintVerdict = (val) => {
