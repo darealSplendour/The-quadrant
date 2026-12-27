@@ -1664,7 +1664,7 @@
     return {
       ...top,
       isStrong,
-      displayLine: isStrong ? top.label : `Lean: ${top.label}`,
+            displayLine: isStrong ? top.label : `Best option: ${top.label}`,
       displayMeta: `${(top.prob * 100).toFixed(1)}% chance${top.fair ? ` · Fair ${top.fair.toFixed(2)}` : ""}`,
     };
   }
@@ -1939,7 +1939,7 @@
     const modelPick = computeBestPlayablePick(forecast, meta.scope);
     let modelLean = `Proj. ${meta.mu.toFixed(1)} ${meta.cfg.unit}`;
     if (modelPick && modelPick.displayLine) {
-      const cleanModelLine = modelPick.displayLine.replace(/^Lean:\s*/i, "").trim();
+      const cleanModelLine = modelPick.displayLine.replace(/^Best option:\s*/i, "").trim();
       const escapedLine = String(line).replace(".", "\\.");
       const matchesModel = new RegExp(
         `^${sideLabel}\\s+${escapedLine}(?:\\s|$)`,
