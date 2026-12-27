@@ -2527,17 +2527,17 @@
     els.sheetClearAllBtn.classList.remove("is-confirming");
   }
 
-      function getSlipId(items) {
+        function getSlipId(items) {
     const signature = items
       .map((item) => {
-        const key =
-          item.matchKey ||
-          `${item.leagueName || ""}|${item.homeName || ""}|${item.awayName || ""}`;
+        const league = String(item.leagueName || "").toLowerCase().trim();
+        const home = String(item.homeName || "").toLowerCase().trim();
+        const away = String(item.awayName || "").toLowerCase().trim();
         const market = item.scopeLabel
           ? `${item.statMarketLabel || ""}|${item.scopeLabel}`
           : item.statMarketLabel || "";
         const pick = item.shortPick || item.pickText || "";
-        return `${key}::${market}::${pick}`;
+        return `${league}|${home}|${away}::${market}::${pick}`;
       })
       .sort()
       .join("||");
@@ -2578,11 +2578,12 @@
     });
   }
 
-  function buildPrintSlip(groups, totalPicks) {
+  function buildPrintSlip(_unusedGroups, totalPicks) {
     const slipEl = document.getElementById("print-slip");
     if (!slipEl) return;
 
-    if (!groups || totalPicks === 0) {
+    const saved = Array.isArray(state.savedMatches) ? state.savedMatches : [];
+    if (!totalPicks || saved.length === 0) {
       slipEl.innerHTML = "";
       return;
     }
@@ -2592,13 +2593,57 @@
       "https://api.qrserver.com/v1/create-qr-code/?size=320x320&ecc=M&margin=0&data=" +
       encodeURIComponent(SLIP_SITE_URL);
 
-    const slipId = getSlipId(state.savedMatches);
-    const gameCount = groups.size;
-    const leagues = new Set();
-    groups.forEach((g) => {
-      if (g.leagueName) leagues.add(g.leagueName);
+    const normalize = (val) =>
+      String(val || "")
+        .toLowerCase()
+        .replace(/[^a-z0-9]+/g, " ")
+        .trim();
+
+    const parseMeta = (meta) => {
+      const str = String(meta || "");
+      const chanceMatch = str.match(/(\d+(?:\.\d+)?)\s*%/);
+      const oddsMatch = str.match(/Fair\s*[:\s]*(\d+(?:\.\d+)?)/i);
+      return {
+        chance: chanceMatch ? parseFloat(chanceMatch[1]) : null,
+        fairOdds: oddsMatch ? parseFloat(oddsMatch[1]) : null,
+      };
+    };
+
+    const plainLean = (raw) =>
+      String(raw || "")
+        .replace(/^\s*Model\s*:\s*/i, "Our forecast: ")
+        .replace(/\bProj\.\s*/gi, "expected avg ")
+        .replace(/\s*·\s*/g, " — ");
+
+    // Always group by normalized league + home + away so different stats
+    // (Corners, Shots, Goals, etc.) for the same match stay in ONE card.
+    const groups = new Map();
+    saved.forEach((item) => {
+      const key = `${normalize(item.leagueName)}|${normalize(item.homeName)}|${normalize(item.awayName)}`;
+      if (!groups.has(key)) {
+        groups.set(key, {
+          key,
+          homeName: item.homeName,
+          awayName: item.awayName,
+          leagueName: item.leagueName,
+          kickoffLabel: item.kickoffLabel || "",
+          items: [],
+        });
+      }
+      const g = groups.get(key);
+      if (!g.kickoffLabel && item.kickoffLabel) {
+        g.kickoffLabel = item.kickoffLabel;
+      }
+      g.items.push(item);
     });
-    const leagueCount = leagues.size;
+
+    const slipId = getSlipId(saved);
+    const matchCount = groups.size;
+    const allChances = [];
+    const allOdds = [];
+    const matchBestProbs = [];
+    const matchRiskProbs = [];
+
     const printedAt = new Date().toLocaleString("en-GB", {
       day: "numeric",
       month: "short",
@@ -2609,60 +2654,129 @@
 
     const cardsHtml = [];
     groups.forEach((group) => {
-      const kickoffPart = group.kickoffLabel
-        ? ` · ${escapeHtml(group.kickoffLabel)}`
-        : "";
-      const countBadge =
-        group.items.length > 1
-          ? `<span class="slip-match-count">${group.items.length} picks</span>`
-          : "";
+      const gChances = [];
+      const gOdds = [];
 
       const rowsHtml = group.items
         .map((item) => {
+          const parsed = parseMeta(item.pickMeta);
+          if (parsed.chance !== null) {
+            allChances.push(parsed.chance);
+            gChances.push(parsed.chance);
+          }
+          if (parsed.fairOdds !== null) {
+            allOdds.push(parsed.fairOdds);
+            gOdds.push(parsed.fairOdds);
+          }
+
           const marketBadge = item.scopeLabel
             ? `${item.statMarketLabel} · ${item.scopeLabel}`
             : item.statMarketLabel;
           const displayPick = item.shortPick || item.pickText;
-          const metaLine = item.pickMeta
-            ? `<div class="slip-pick-meta">${escapeHtml(item.pickMeta)}</div>`
-            : "";
-          const modelLeanLine =
+          const chanceStr =
+            parsed.chance !== null ? `${parsed.chance.toFixed(1)}%` : "—";
+          const oddsStr =
+            parsed.fairOdds !== null ? parsed.fairOdds.toFixed(2) : "—";
+          const leanNote =
             item.isCustomPick && item.modelLean
-              ? `<div class="slip-model-lean">${escapeHtml(item.modelLean)}</div>`
+              ? `<p class="slip-pick-note">${escapeHtml(plainLean(item.modelLean))}</p>`
               : "";
 
           return `
             <div class="slip-pick-row">
-              <span class="slip-check" aria-hidden="true"></span>
               <div class="slip-pick-main">
                 <div class="slip-pick-headline">
-                  <span class="slip-market-pill">${escapeHtml(marketBadge)}</span>
                   <span class="slip-pick-text">${escapeHtml(displayPick)}</span>
+                  <span class="slip-market-pill">${escapeHtml(marketBadge)}</span>
                 </div>
-                ${metaLine}
-                ${modelLeanLine}
+                ${leanNote}
+              </div>
+              <div class="slip-num">${escapeHtml(chanceStr)}</div>
+              <div class="slip-num">${escapeHtml(oddsStr)}</div>
+              <div class="slip-check-cell">
+                <span class="slip-check" aria-hidden="true"></span>
               </div>
             </div>
           `;
         })
         .join("");
 
+      if (gChances.length > 0) {
+        matchBestProbs.push(Math.max(...gChances) / 100);
+        matchRiskProbs.push(Math.min(...gChances) / 100);
+      }
+
+      const kickoffLine = group.kickoffLabel
+        ? `<p class="slip-match-kickoff">${escapeHtml(group.kickoffLabel)}</p>`
+        : "";
+
+      let subtotalHtml = "";
+      if (group.items.length > 1) {
+        const subAvg =
+          gChances.length > 0
+            ? `${(gChances.reduce((a, b) => a + b, 0) / gChances.length).toFixed(1)}%`
+            : "—";
+        const subOdds =
+          gOdds.length > 0
+            ? Math.min(...gOdds) === Math.max(...gOdds)
+              ? Math.min(...gOdds).toFixed(2)
+              : `${Math.min(...gOdds).toFixed(2)} – ${Math.max(...gOdds).toFixed(2)}`
+            : "—";
+        subtotalHtml = `
+          <div class="slip-match-subtotal">
+            <span>Subtotal: <strong>${group.items.length} picks</strong> in this match</span>
+            <span>Avg chance <strong>${subAvg}</strong> · Fair odds <strong>${subOdds}</strong></span>
+          </div>
+        `;
+      }
+
       cardsHtml.push(`
         <article class="slip-match-card">
           <div class="slip-match-head">
-            <span class="slip-match-meta">${escapeHtml(group.leagueName)}${kickoffPart}</span>
-            ${countBadge}
+            <div class="slip-match-title-wrap">
+              <h3 class="slip-match-title">${escapeHtml(group.homeName)} vs ${escapeHtml(group.awayName)}</h3>
+              ${kickoffLine}
+            </div>
+            <span class="slip-league-pill">${escapeHtml(group.leagueName)}</span>
           </div>
-          <h3 class="slip-match-title">${escapeHtml(group.homeName)} vs. ${escapeHtml(group.awayName)}</h3>
           <div class="slip-picks">${rowsHtml}</div>
+          ${subtotalHtml}
         </article>
       `);
     });
 
+    const avgChanceStr =
+      allChances.length > 0
+        ? `${(allChances.reduce((a, b) => a + b, 0) / allChances.length).toFixed(1)}%`
+        : "—";
+
+    const oddsRangeStr =
+      allOdds.length > 0
+        ? Math.min(...allOdds) === Math.max(...allOdds)
+          ? Math.min(...allOdds).toFixed(2)
+          : `${Math.min(...allOdds).toFixed(2)} – ${Math.max(...allOdds).toFixed(2)}`
+        : "—";
+
+    // Plain-English multiples guide using ONLY 1 pick per match
+    let multiplesText = "";
+    if (matchBestProbs.length >= 2) {
+      const highProb = matchBestProbs.reduce((acc, p) => acc * p, 1);
+      const lowProb = matchRiskProbs.reduce((acc, p) => acc * p, 1);
+      const minComboOdds = 1 / highProb;
+      const maxComboOdds = 1 / lowProb;
+      const isSingleRange = Math.abs(highProb - lowProb) < 0.002;
+
+      multiplesText = isSingleRange
+        ? `<strong>Multiples guide (${matchBestProbs.length}-match combo, 1 pick per match):</strong> Estimated chance <strong>${(highProb * 100).toFixed(1)}%</strong> · Fair odds <strong>~${minComboOdds.toFixed(2)}</strong>. Same-match picks stay grouped and aren't multiplied together, since one result can affect the other.`
+        : `<strong>Multiples guide (${matchBestProbs.length}-match combo, 1 pick per match):</strong> Estimated chance <strong>${(lowProb * 100).toFixed(1)}% – ${(highProb * 100).toFixed(1)}%</strong> · Fair odds <strong>~${minComboOdds.toFixed(2)} – ${maxComboOdds.toFixed(2)}</strong>. Same-match picks stay grouped and aren't multiplied together, since one result can affect the other.`;
+    } else {
+      multiplesText =
+        `<strong>Multiples guide:</strong> All picks here are from 1 match. Use each pick's fair odds on its own — picks from the same game aren't multiplied together.`;
+    }
+
     slipEl.innerHTML = `
       <div class="slip-header">
         <div>
-          <p class="slip-kicker">MATCHDAY SHORTLIST · SEASON 2026/27</p>
           <div class="slip-wordmark">
             The&nbsp;<svg class="slip-brand-q" viewBox="0 0 100 100" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
               <line x1="50" y1="6" x2="50" y2="94" stroke="currentColor" stroke-width="3.2" />
@@ -2674,48 +2788,59 @@
               <polygon points="52.69,47.31 47.31,52.69 80.62,86 91.38,86" fill="currentColor" />
             </svg>uadrant
           </div>
-          <p class="slip-tagline">Plain-English forecasts from real match data.</p>
+          <p class="slip-kicker">Saved Picks Slip · Printable Ticket</p>
         </div>
         <div class="slip-id-box">
-          <p class="slip-id-label">Slip ID</p>
-          <span class="slip-id-value">${escapeHtml(slipId)}</span>
+          <p class="slip-id-value">SLIP ID: #${escapeHtml(slipId)}</p>
           <p class="slip-date">${escapeHtml(printedAt)}</p>
+          <p class="slip-site">thequadrant.pages.dev</p>
         </div>
       </div>
 
-      <div class="slip-summary">
-        <div>
-          <span class="slip-stat-label">Games</span>
-          <span class="slip-stat-val">${gameCount}</span>
-        </div>
-        <div>
-          <span class="slip-stat-label">Picks</span>
-          <span class="slip-stat-val">${totalPicks}</span>
-        </div>
-        <div>
-          <span class="slip-stat-label">Leagues</span>
-          <span class="slip-stat-val">${leagueCount}</span>
-        </div>
-        <div>
-          <span class="slip-stat-label">Site</span>
-          <span class="slip-stat-val">thequadrant.pages.dev</span>
-        </div>
-      </div>
-
-      <div class="slip-body">${cardsHtml.join("")}</div>
-
-      <div class="slip-tear" aria-hidden="true"></div>
-
-      <div class="slip-footer">
-        <div>
-          <p class="slip-footer-note">Data-driven shortlist generated for reference and comparison. Always double-check current lines and match details before making any decision.</p>
-          <p class="slip-footer-ref">${escapeHtml(slipId)} · thequadrant.pages.dev</p>
-        </div>
-        <div class="slip-qr-wrap">
-          <div class="slip-qr-frame">
-            <img id="slip-qr-img" class="slip-qr-img" src="${SLIP_QR_URL}" alt="QR code for thequadrant.pages.dev" width="68" height="68" loading="eager" />
+      <div class="slip-content">
+        <div class="slip-summary">
+          <div class="slip-summary-cell">
+            <span class="slip-stat-label">Total Picks</span>
+            <span class="slip-stat-val">${matchCount} ${matchCount === 1 ? "Match" : "Matches"} · ${saved.length} ${saved.length === 1 ? "Pick" : "Picks"}</span>
           </div>
-          <span class="slip-qr-label">Scan to open</span>
+          <div class="slip-summary-cell">
+            <span class="slip-stat-label">Average Chance</span>
+            <span class="slip-stat-val">${avgChanceStr}</span>
+          </div>
+          <div class="slip-summary-cell">
+            <span class="slip-stat-label">Fair Odds Range</span>
+            <span class="slip-stat-val">${oddsRangeStr}</span>
+          </div>
+        </div>
+
+        <div class="slip-grid-head">
+          <span>Selection / Market</span>
+          <span class="slip-col-center">Chance</span>
+          <span class="slip-col-center">Fair Odds</span>
+          <span class="slip-col-right">Mark [ ]</span>
+        </div>
+
+        <div class="slip-body">${cardsHtml.join("")}</div>
+
+        <div class="slip-totals-box">
+          <div class="slip-totals-top">
+            <div class="slip-totals-left">
+              <p class="slip-totals-title">Slip Totals &amp; Multiples Guide</p>
+              <div class="slip-totals-grid">
+                <div>Total Picks: <strong>${saved.length}</strong> (${matchCount} ${matchCount === 1 ? "match" : "matches"})</div>
+                <div>Fair Odds Range: <strong>${oddsRangeStr}</strong></div>
+                <div>Average Chance: <strong>${avgChanceStr}</strong></div>
+                <div>Saved: <strong>${escapeHtml(printedAt)}</strong></div>
+              </div>
+            </div>
+            <div class="slip-qr-wrap">
+              <div class="slip-qr-frame">
+                <img id="slip-qr-img" class="slip-qr-img" src="${SLIP_QR_URL}" alt="QR code for thequadrant.pages.dev" width="64" height="64" loading="eager" />
+              </div>
+              <span class="slip-qr-label">Scan to open</span>
+            </div>
+          </div>
+          <p class="slip-multiples-note">${multiplesText}</p>
         </div>
       </div>
     `;
@@ -2733,6 +2858,7 @@
     }
   }
 
+
   function renderSavedUI() {
     const count = state.savedMatches.length;
     els.savedBubbleBadge.textContent = String(count);
@@ -2749,8 +2875,9 @@
       return;
     }
 
-    const getGroupKey = (item) =>
-      item.matchKey || `${item.leagueName}|${item.homeName}|${item.awayName}`;
+        const getGroupKey = (item) =>
+      `${String(item.leagueName || "").toLowerCase().trim()}|${String(item.homeName || "").toLowerCase().trim()}|${String(item.awayName || "").toLowerCase().trim()}`;
+
 
     const groups = new Map();
     state.savedMatches.forEach((item) => {
