@@ -231,11 +231,11 @@
     "kickoff_utc": "2026-12-29T19:30:00+00:00",
     "weather": {
       "status": "ok",
-      "temp_c": 8.4,
-      "precip_mm": 0.7,
-      "wind_kmh": 19.4,
-      "adj_pct": -0.02,
-      "note": "Light rain or breezy (-2%)",
+      "temp_c": 9.1,
+      "precip_mm": 2.8,
+      "wind_kmh": 22.0,
+      "adj_pct": -0.05,
+      "note": "Heavy rain or strong wind (-5%)",
       "applies_to": [
         "corners"
       ]
@@ -410,11 +410,11 @@
     "kickoff_utc": "2026-12-30T20:15:00+00:00",
     "weather": {
       "status": "ok",
-      "temp_c": 4.4,
+      "temp_c": 4.7,
       "precip_mm": 0.0,
-      "wind_kmh": 22.0,
-      "adj_pct": -0.02,
-      "note": "Light rain or breezy (-2%)",
+      "wind_kmh": 18.7,
+      "adj_pct": 0.0,
+      "note": "Clear / calm",
       "applies_to": [
         "corners"
       ]
@@ -458,11 +458,11 @@
     "kickoff_utc": "2027-01-01T20:00:00+00:00",
     "weather": {
       "status": "ok",
-      "temp_c": 3.7,
+      "temp_c": 2.2,
       "precip_mm": 0.0,
-      "wind_kmh": 21.2,
-      "adj_pct": -0.02,
-      "note": "Light rain or breezy (-2%)",
+      "wind_kmh": 7.2,
+      "adj_pct": 0.0,
+      "note": "Clear / calm",
       "applies_to": [
         "corners"
       ]
@@ -549,9 +549,9 @@
     "kickoff_utc": "2027-01-02T15:00:00+00:00",
     "weather": {
       "status": "ok",
-      "temp_c": 4.1,
-      "precip_mm": 0.0,
-      "wind_kmh": 7.4,
+      "temp_c": 5.2,
+      "precip_mm": 0.2,
+      "wind_kmh": 19.1,
       "adj_pct": 0.0,
       "note": "Clear / calm",
       "applies_to": [
@@ -618,9 +618,9 @@
     "kickoff_utc": "2027-01-02T13:00:00+00:00",
     "weather": {
       "status": "ok",
-      "temp_c": 8.5,
+      "temp_c": 9.2,
       "precip_mm": 0.0,
-      "wind_kmh": 10.8,
+      "wind_kmh": 17.8,
       "adj_pct": 0.0,
       "note": "Clear / calm",
       "applies_to": [
@@ -643,9 +643,9 @@
     "kickoff_utc": "2027-01-02T15:15:00+00:00",
     "weather": {
       "status": "ok",
-      "temp_c": 16.6,
+      "temp_c": 15.9,
       "precip_mm": 0.0,
-      "wind_kmh": 20.6,
+      "wind_kmh": 20.8,
       "adj_pct": -0.02,
       "note": "Light rain or breezy (-2%)",
       "applies_to": [
@@ -668,7 +668,7 @@
     "kickoff_utc": "2027-01-02T11:30:00+00:00",
     "weather": {
       "status": "ok",
-      "temp_c": 15.7,
+      "temp_c": 16.0,
       "precip_mm": 0.0,
       "wind_kmh": 18.1,
       "adj_pct": 0.0,
@@ -823,6 +823,28 @@
     "home": "Monza",
     "away": "Milan",
     "kickoff_utc": "2027-01-02T19:45:00+00:00",
+    "weather": {
+      "status": "unmapped",
+      "adj_pct": 0.0,
+      "note": "Venue unmapped",
+      "applies_to": [
+        "corners"
+      ]
+    },
+    "team_news": {
+      "adj_pct": 0.0,
+      "note": "No update yet"
+    },
+    "game_script": {
+      "adj_pct": 0.0,
+      "note": "Normal"
+    }
+  },
+  "2027-01-03_Internazionale_vs_Sassuolo": {
+    "league": "ita-serie-a",
+    "home": "Internazionale",
+    "away": "Sassuolo",
+    "kickoff_utc": "2027-01-03T11:30:00+00:00",
     "weather": {
       "status": "unmapped",
       "adj_pct": 0.0,
