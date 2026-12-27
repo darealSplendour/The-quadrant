@@ -1934,3 +1934,193 @@ input {
 .saved-bubble.is-snapping {
   transition: left 0.22s ease-out, top 0.22s ease-out;
 }
+.saved-bubble.is-dragging {
+  transition: none;
+}
+
+/* ===== Tappable Over/Under % pick buttons ===== */
+.prob-pick-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 5px 8px;
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--border);
+  background: rgba(253, 251, 247, 0.78);
+  color: inherit;
+  font-family: var(--sans);
+  font-size: inherit;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.1;
+  white-space: nowrap;
+  cursor: pointer;
+  touch-action: manipulation;
+  transition: background-color 0.14s ease, border-color 0.14s ease, color 0.14s ease;
+}
+
+.prob-pick-btn:hover,
+.prob-pick-btn:active {
+  background: var(--green-tint);
+  border-color: var(--green-border);
+  color: var(--green-dark);
+}
+
+.prob-pick-btn.is-pick-saved {
+  background: var(--green);
+  border-color: var(--green-dark);
+  color: var(--surface-pure);
+  font-weight: 700;
+}
+
+.prob-pick-btn:focus-visible {
+  outline: 2px solid var(--green);
+  outline-offset: 2px;
+}
+
+/* ===== Grouped Saved Match Cards ===== */
+.saved-sheet-card.saved-group-card {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 10px;
+  padding: 12px 14px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-card);
+  box-shadow: var(--shadow-card);
+}
+
+.saved-group-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.saved-group-header-main {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.saved-group-header .saved-sheet-tags {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.saved-group-count {
+  padding: 2px 7px;
+  border-radius: var(--radius-pill);
+  background: var(--green-tint);
+  border: 1px solid var(--green-border);
+  color: var(--green-dark);
+  font-size: 11px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.saved-group-header .saved-sheet-title {
+  margin: 0;
+  font-size: 16px;
+  line-height: 1.25;
+  color: var(--ink);
+}
+
+.sheet-clear-match-btn {
+  flex-shrink: 0;
+  padding: 4px 10px;
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--border-strong);
+  background: var(--surface-pure);
+  color: var(--terracotta);
+  font-family: var(--sans);
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.2;
+  white-space: nowrap;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.sheet-clear-match-btn:active {
+  background: var(--terracotta-tint);
+  border-color: var(--terracotta);
+}
+
+.saved-pick-list {
+  display: flex;
+  flex-direction: column;
+}
+
+.saved-pick-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 9px 0;
+  border-top: 1px solid var(--border);
+}
+
+.saved-pick-row:last-child {
+  padding-bottom: 2px;
+}
+
+.saved-pick-main {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.saved-pick-headline {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 8px;
+}
+
+.saved-pick-headline .saved-market-badge {
+  flex-shrink: 0;
+  white-space: nowrap;
+}
+
+.saved-pick-headline .saved-sheet-pick {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1.25;
+  color: var(--ink);
+}
+
+.saved-pick-main .saved-sheet-meta {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.3;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.saved-model-lean {
+  font-size: 11.5px;
+  line-height: 1.3;
+  color: var(--muted);
+  font-style: italic;
+}
+
+.sheet-remove-btn.sheet-pick-remove-btn {
+  flex-shrink: 0;
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 18px;
+  line-height: 1;
+}
