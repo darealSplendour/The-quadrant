@@ -2124,3 +2124,34 @@ input {
   font-size: 18px;
   line-height: 1;
 }
+.brand-lockup {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  text-align: left;
+}
+
+.brand-mark {
+  width: 46px;
+  height: 46px;
+  color: var(--green);
+  flex-shrink: 0;
+}
+
+.brand-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.brand-text .brand-title,
+.brand-text .brand-tagline {
+  margin: 0;
+}
+
+@media (min-width: 640px) {
+  .brand-mark {
+    width: 54px;
+    height: 54px;
+  }
+}
