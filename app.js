@@ -2562,11 +2562,40 @@
 
   async function copyShortlistToClipboard() {
     if (state.savedMatches.length === 0) return;
-    const lines = ["The Quadrant Shortlist", ""];
-    state.savedMatches.forEach((item, i) => {
-      lines.push(`${i + 1}. [${item.statMarketLabel}] ${item.homeName} vs. ${item.awayName} (${item.leagueName})`);
-      lines.push(`   ${item.pickText}${item.pickMeta ? ` · ${item.pickMeta}` : ""}`);
+        const groups = new Map();
+    state.savedMatches.forEach((item) => {
+      const key =
+        item.matchKey ||
+        `${item.leagueName}|${item.homeName}|${item.awayName}`;
+      if (!groups.has(key)) {
+        groups.set(key, {
+          homeName: item.homeName,
+          awayName: item.awayName,
+          leagueName: item.leagueName,
+          items: [],
+        });
+      }
+      groups.get(key).items.push(item);
     });
+
+    const lines = ["The Quadrant Shortlist", ""];
+    let idx = 1;
+    groups.forEach((group) => {
+      if (idx > 1) lines.push("");
+      lines.push(
+        `${idx}. ${group.homeName} vs. ${group.awayName} (${group.leagueName})`
+      );
+      group.items.forEach((item) => {
+        const market = item.scopeLabel
+          ? `${item.statMarketLabel} (${item.scopeLabel})`
+          : item.statMarketLabel;
+        lines.push(
+          `   - ${market}: ${item.pickText}${item.pickMeta ? ` · ${item.pickMeta}` : ""}`
+        );
+      });
+      idx += 1;
+    });
+
     const text = lines.join("\n");
 
     let copied = false;
