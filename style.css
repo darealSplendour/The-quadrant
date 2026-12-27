@@ -2445,11 +2445,11 @@ input {
     min-width: 0;
   }
 
-  .slip-pick-headline {
-    display: flex;
-    flex-wrap: wrap;
+    .slip-pick-headline {
+    display: grid;
+    grid-template-columns: 155px minmax(0, 1fr);
     align-items: center;
-    gap: 7px;
+    column-gap: 10px;
   }
 
   .slip-pick-text {
@@ -2460,6 +2460,8 @@ input {
 
   .slip-market-pill {
     display: inline-block;
+    justify-self: start;
+    white-space: nowrap;
     padding: 2px 7px;
     border-radius: 5px;
     background: #e9f3ee;
@@ -2471,6 +2473,7 @@ input {
     text-transform: uppercase;
     line-height: 1.25;
   }
+
 
   /* Neutral grey-brown only — no red text */
   .slip-pick-note {
