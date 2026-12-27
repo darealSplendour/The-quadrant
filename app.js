@@ -1595,40 +1595,76 @@
     };
   }
 
-  function computeBestPlayablePick(forecast, scope = "total") {
+   function computeBestPlayablePick(forecast, scope = "total") {
     const cfg = STAT_MARKETS[forecast.statMarket];
     const mu = scope === "total" ? forecast.muT : scope === "home" ? forecast.muH : forecast.muA;
     const alpha = forecast.activeAlphas[scope];
     const pmf = computeNB2PMF(mu, alpha, cfg.minMaxT[scope]);
     const pool = scope === "total" ? cfg.playableTotal : cfg.lines[scope];
 
-    const candidates = [];
-    pool.forEach((line) => {
-      const { pOver, pUnder } = computeLineProbabilities(pmf.probs, line);
-      const marketName = scope === "total" ? cfg.label : `${scope === "home" ? forecast.homeName : forecast.awayName} ${cfg.label}`;
-      candidates.push({
-        label: `Over ${line} ${marketName}`,
-        line,
-        side: "Over",
-        prob: pOver,
-        fair: pOver > 0.001 ? 1 / pOver : null,
-      });
-      candidates.push({
-        label: `Under ${line} ${marketName}`,
-        line,
-        side: "Under",
-        prob: pUnder,
-        fair: pUnder > 0.001 ? 1 / pUnder : null,
-      });
-    });
+    const HIGH_COUNT_FULL_MATCH = new Set(["corners", "fouls", "shots"]);
+    const labelLower = String(cfg.label || "").toLowerCase();
+    const isHalfOrSot = /1st|half|\b1h\b|\bht\b|target|\bsot\b/.test(labelLower);
+    const maxProb =
+      scope === "total" &&
+      HIGH_COUNT_FULL_MATCH.has(forecast.statMarket) &&
+      !isHalfOrSot
+        ? 0.8
+        : 0.85;
 
-    candidates.sort((a, b) => b.prob - a.prob);
-    const top = candidates[0] || null;
+    const buildCandidates = (lines) => {
+      const out = [];
+      (lines || []).forEach((line) => {
+        const { pOver, pUnder } = computeLineProbabilities(pmf.probs, line);
+        const marketName =
+          scope === "total"
+            ? cfg.label
+            : `${scope === "home" ? forecast.homeName : forecast.awayName} ${cfg.label}`;
+        out.push({
+          label: `Over ${line} ${marketName}`,
+          line,
+          side: "Over",
+          prob: pOver,
+          fair: pOver > 0.001 ? 1 / pOver : null,
+        });
+        out.push({
+          label: `Under ${line} ${marketName}`,
+          line,
+          side: "Under",
+          prob: pUnder,
+          fair: pUnder > 0.001 ? 1 / pUnder : null,
+        });
+      });
+      return out.sort((a, b) => b.prob - a.prob);
+    };
+
+    const fallbackPool =
+      scope === "total" && cfg.lines && Array.isArray(cfg.lines[scope])
+        ? cfg.lines[scope]
+        : pool;
+    const poolCandidates = buildCandidates(pool);
+    const allCandidates =
+      fallbackPool === pool ? poolCandidates : buildCandidates(fallbackPool);
+
+    const inBand = (list) => list.filter((c) => c.prob >= 0.7 && c.prob <= maxProb);
+    const inLeanBand = (list) => list.filter((c) => c.prob >= 0.5 && c.prob <= maxProb);
+
+    const top =
+      inBand(poolCandidates)[0] ||
+      inBand(allCandidates)[0] ||
+      inLeanBand(poolCandidates)[0] ||
+      inLeanBand(allCandidates)[0] ||
+      poolCandidates[0] ||
+      allCandidates[0] ||
+      null;
+
     if (!top) return null;
+
+    const isStrong = top.prob >= 0.7 && top.prob <= maxProb;
     return {
       ...top,
-      isStrong: top.prob >= 0.7,
-      displayLine: top.prob >= 0.7 ? top.label : `Lean: ${top.label}`,
+      isStrong,
+      displayLine: isStrong ? top.label : `Lean: ${top.label}`,
       displayMeta: `${(top.prob * 100).toFixed(1)}% chance${top.fair ? ` · Fair ${top.fair.toFixed(2)}` : ""}`,
     };
   }
