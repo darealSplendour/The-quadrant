@@ -231,9 +231,9 @@
     "kickoff_utc": "2026-12-29T19:30:00+00:00",
     "weather": {
       "status": "ok",
-      "temp_c": 9.1,
-      "precip_mm": 2.8,
-      "wind_kmh": 22.0,
+      "temp_c": 8.3,
+      "precip_mm": 2.28,
+      "wind_kmh": 15.1,
       "adj_pct": -0.05,
       "note": "Heavy rain or strong wind (-5%)",
       "applies_to": [
@@ -410,9 +410,9 @@
     "kickoff_utc": "2026-12-30T20:15:00+00:00",
     "weather": {
       "status": "ok",
-      "temp_c": 4.7,
+      "temp_c": 5.0,
       "precip_mm": 0.0,
-      "wind_kmh": 18.7,
+      "wind_kmh": 16.9,
       "adj_pct": 0.0,
       "note": "Clear / calm",
       "applies_to": [
@@ -458,11 +458,11 @@
     "kickoff_utc": "2027-01-01T20:00:00+00:00",
     "weather": {
       "status": "ok",
-      "temp_c": 2.2,
+      "temp_c": 5.8,
       "precip_mm": 0.0,
-      "wind_kmh": 7.2,
-      "adj_pct": 0.0,
-      "note": "Clear / calm",
+      "wind_kmh": 22.7,
+      "adj_pct": -0.02,
+      "note": "Light rain or breezy (-2%)",
       "applies_to": [
         "corners"
       ]
@@ -549,11 +549,11 @@
     "kickoff_utc": "2027-01-02T15:00:00+00:00",
     "weather": {
       "status": "ok",
-      "temp_c": 5.2,
+      "temp_c": 5.6,
       "precip_mm": 0.2,
-      "wind_kmh": 19.1,
-      "adj_pct": 0.0,
-      "note": "Clear / calm",
+      "wind_kmh": 39.2,
+      "adj_pct": -0.05,
+      "note": "Heavy rain or strong wind (-5%)",
       "applies_to": [
         "corners"
       ]
@@ -618,9 +618,9 @@
     "kickoff_utc": "2027-01-02T13:00:00+00:00",
     "weather": {
       "status": "ok",
-      "temp_c": 9.2,
+      "temp_c": 8.7,
       "precip_mm": 0.0,
-      "wind_kmh": 17.8,
+      "wind_kmh": 15.9,
       "adj_pct": 0.0,
       "note": "Clear / calm",
       "applies_to": [
@@ -643,9 +643,9 @@
     "kickoff_utc": "2027-01-02T15:15:00+00:00",
     "weather": {
       "status": "ok",
-      "temp_c": 15.9,
+      "temp_c": 16.6,
       "precip_mm": 0.0,
-      "wind_kmh": 20.8,
+      "wind_kmh": 23.2,
       "adj_pct": -0.02,
       "note": "Light rain or breezy (-2%)",
       "applies_to": [
@@ -668,9 +668,9 @@
     "kickoff_utc": "2027-01-02T11:30:00+00:00",
     "weather": {
       "status": "ok",
-      "temp_c": 16.0,
+      "temp_c": 15.8,
       "precip_mm": 0.0,
-      "wind_kmh": 18.1,
+      "wind_kmh": 15.9,
       "adj_pct": 0.0,
       "note": "Clear / calm",
       "applies_to": [
@@ -1043,6 +1043,50 @@
     "home": "Parma",
     "away": "Napoli",
     "kickoff_utc": "2027-01-03T17:00:00+00:00",
+    "weather": {
+      "status": "unmapped",
+      "adj_pct": 0.0,
+      "note": "Venue unmapped",
+      "applies_to": [
+        "corners"
+      ]
+    },
+    "team_news": {
+      "adj_pct": 0.0,
+      "note": "No update yet"
+    },
+    "game_script": {
+      "adj_pct": 0.0,
+      "note": "Normal"
+    }
+  },
+  "2027-01-03_Celta_vs_RC Deportivo": {
+    "league": "esp-la-liga",
+    "home": "Celta",
+    "away": "RC Deportivo",
+    "kickoff_utc": "2027-01-03T20:00:00+00:00",
+    "weather": {
+      "status": "unmapped",
+      "adj_pct": 0.0,
+      "note": "Venue unmapped",
+      "applies_to": [
+        "corners"
+      ]
+    },
+    "team_news": {
+      "adj_pct": 0.0,
+      "note": "No update yet"
+    },
+    "game_script": {
+      "adj_pct": 0.0,
+      "note": "Normal"
+    }
+  },
+  "2027-01-03_Bologna_vs_Juventus": {
+    "league": "ita-serie-a",
+    "home": "Bologna",
+    "away": "Juventus",
+    "kickoff_utc": "2027-01-03T19:45:00+00:00",
     "weather": {
       "status": "unmapped",
       "adj_pct": 0.0,
