@@ -2527,7 +2527,213 @@
     els.sheetClearAllBtn.classList.remove("is-confirming");
   }
 
-    function renderSavedUI() {
+      function getSlipId(items) {
+    const signature = items
+      .map((item) => {
+        const key =
+          item.matchKey ||
+          `${item.leagueName || ""}|${item.homeName || ""}|${item.awayName || ""}`;
+        const market = item.scopeLabel
+          ? `${item.statMarketLabel || ""}|${item.scopeLabel}`
+          : item.statMarketLabel || "";
+        const pick = item.shortPick || item.pickText || "";
+        return `${key}::${market}::${pick}`;
+      })
+      .sort()
+      .join("||");
+
+    let hash = 5381;
+    for (let i = 0; i < signature.length; i++) {
+      hash = ((hash << 5) + hash + signature.charCodeAt(i)) >>> 0;
+    }
+    const code = hash.toString(36).toUpperCase().padStart(6, "0").slice(-6);
+    return `QDR-${code}`;
+  }
+
+  function syncPrintSlipBtn(hasItems) {
+    const btn = document.getElementById("print-slip-btn");
+    if (!btn) return;
+    btn.disabled = !hasItems;
+    if (btn.dataset.printBound === "1") return;
+    btn.dataset.printBound = "1";
+    btn.addEventListener("click", () => {
+      if (state.savedMatches.length === 0) return;
+      const qrImg = document.getElementById("slip-qr-img");
+      const openPrint = () => window.print();
+
+      if (!qrImg || qrImg.complete) {
+        openPrint();
+        return;
+      }
+
+      let printed = false;
+      const done = () => {
+        if (printed) return;
+        printed = true;
+        openPrint();
+      };
+      qrImg.addEventListener("load", done, { once: true });
+      qrImg.addEventListener("error", done, { once: true });
+      setTimeout(done, 2500);
+    });
+  }
+
+  function buildPrintSlip(groups, totalPicks) {
+    const slipEl = document.getElementById("print-slip");
+    if (!slipEl) return;
+
+    if (!groups || totalPicks === 0) {
+      slipEl.innerHTML = "";
+      return;
+    }
+
+    const SLIP_SITE_URL = "https://thequadrant.pages.dev";
+    const SLIP_QR_URL =
+      "https://api.qrserver.com/v1/create-qr-code/?size=320x320&ecc=M&margin=0&data=" +
+      encodeURIComponent(SLIP_SITE_URL);
+
+    const slipId = getSlipId(state.savedMatches);
+    const gameCount = groups.size;
+    const leagues = new Set();
+    groups.forEach((g) => {
+      if (g.leagueName) leagues.add(g.leagueName);
+    });
+    const leagueCount = leagues.size;
+    const printedAt = new Date().toLocaleString("en-GB", {
+      day: "numeric",
+      month: "short",
+      year: "numeric",
+      hour: "2-digit",
+      minute: "2-digit",
+    });
+
+    const cardsHtml = [];
+    groups.forEach((group) => {
+      const kickoffPart = group.kickoffLabel
+        ? ` · ${escapeHtml(group.kickoffLabel)}`
+        : "";
+      const countBadge =
+        group.items.length > 1
+          ? `<span class="slip-match-count">${group.items.length} picks</span>`
+          : "";
+
+      const rowsHtml = group.items
+        .map((item) => {
+          const marketBadge = item.scopeLabel
+            ? `${item.statMarketLabel} · ${item.scopeLabel}`
+            : item.statMarketLabel;
+          const displayPick = item.shortPick || item.pickText;
+          const metaLine = item.pickMeta
+            ? `<div class="slip-pick-meta">${escapeHtml(item.pickMeta)}</div>`
+            : "";
+          const modelLeanLine =
+            item.isCustomPick && item.modelLean
+              ? `<div class="slip-model-lean">${escapeHtml(item.modelLean)}</div>`
+              : "";
+
+          return `
+            <div class="slip-pick-row">
+              <span class="slip-check" aria-hidden="true"></span>
+              <div class="slip-pick-main">
+                <div class="slip-pick-headline">
+                  <span class="slip-market-pill">${escapeHtml(marketBadge)}</span>
+                  <span class="slip-pick-text">${escapeHtml(displayPick)}</span>
+                </div>
+                ${metaLine}
+                ${modelLeanLine}
+              </div>
+            </div>
+          `;
+        })
+        .join("");
+
+      cardsHtml.push(`
+        <article class="slip-match-card">
+          <div class="slip-match-head">
+            <span class="slip-match-meta">${escapeHtml(group.leagueName)}${kickoffPart}</span>
+            ${countBadge}
+          </div>
+          <h3 class="slip-match-title">${escapeHtml(group.homeName)} vs. ${escapeHtml(group.awayName)}</h3>
+          <div class="slip-picks">${rowsHtml}</div>
+        </article>
+      `);
+    });
+
+    slipEl.innerHTML = `
+      <div class="slip-header">
+        <div>
+          <p class="slip-kicker">MATCHDAY SHORTLIST · SEASON 2026/27</p>
+          <div class="slip-wordmark">
+            The&nbsp;<svg class="slip-brand-q" viewBox="0 0 100 100" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+              <line x1="50" y1="6" x2="50" y2="94" stroke="currentColor" stroke-width="3.2" />
+              <line x1="6" y1="50" x2="94" y2="50" stroke="currentColor" stroke-width="3.2" />
+              <path d="M 50 18 A 32 32 0 1 1 18 50" stroke="currentColor" stroke-width="8.4" stroke-linecap="butt" />
+              <path d="M 34 50 A 16 16 0 0 1 66 50" stroke="currentColor" stroke-width="3.2" />
+              <path d="M 50 66 A 16 16 0 0 0 61.31 61.31" stroke="currentColor" stroke-width="3.2" />
+              <circle cx="50" cy="50" r="5.5" fill="currentColor" />
+              <polygon points="52.69,47.31 47.31,52.69 80.62,86 91.38,86" fill="currentColor" />
+            </svg>uadrant
+          </div>
+          <p class="slip-tagline">Plain-English forecasts from real match data.</p>
+        </div>
+        <div class="slip-id-box">
+          <p class="slip-id-label">Slip ID</p>
+          <span class="slip-id-value">${escapeHtml(slipId)}</span>
+          <p class="slip-date">${escapeHtml(printedAt)}</p>
+        </div>
+      </div>
+
+      <div class="slip-summary">
+        <div>
+          <span class="slip-stat-label">Games</span>
+          <span class="slip-stat-val">${gameCount}</span>
+        </div>
+        <div>
+          <span class="slip-stat-label">Picks</span>
+          <span class="slip-stat-val">${totalPicks}</span>
+        </div>
+        <div>
+          <span class="slip-stat-label">Leagues</span>
+          <span class="slip-stat-val">${leagueCount}</span>
+        </div>
+        <div>
+          <span class="slip-stat-label">Site</span>
+          <span class="slip-stat-val">thequadrant.pages.dev</span>
+        </div>
+      </div>
+
+      <div class="slip-body">${cardsHtml.join("")}</div>
+
+      <div class="slip-tear" aria-hidden="true"></div>
+
+      <div class="slip-footer">
+        <div>
+          <p class="slip-footer-note">Data-driven shortlist generated for reference and comparison. Always double-check current lines and match details before making any decision.</p>
+          <p class="slip-footer-ref">${escapeHtml(slipId)} · thequadrant.pages.dev</p>
+        </div>
+        <div class="slip-qr-wrap">
+          <div class="slip-qr-frame">
+            <img id="slip-qr-img" class="slip-qr-img" src="${SLIP_QR_URL}" alt="QR code for thequadrant.pages.dev" width="68" height="68" loading="eager" />
+          </div>
+          <span class="slip-qr-label">Scan to open</span>
+        </div>
+      </div>
+    `;
+
+    const qrImg = document.getElementById("slip-qr-img");
+    if (qrImg) {
+      qrImg.addEventListener(
+        "error",
+        () => {
+          const wrap = qrImg.closest(".slip-qr-wrap");
+          if (wrap) wrap.style.display = "none";
+        },
+        { once: true }
+      );
+    }
+  }
+
+  function renderSavedUI() {
     const count = state.savedMatches.length;
     els.savedBubbleBadge.textContent = String(count);
 
@@ -2538,6 +2744,8 @@
       els.savedSheetEmpty.hidden = false;
       els.copyShortlistBtn.disabled = true;
       els.sheetClearAllBtn.disabled = true;
+      syncPrintSlipBtn(false);
+      buildPrintSlip(null, 0);
       return;
     }
 
@@ -2575,6 +2783,7 @@
     els.savedSheetEmpty.hidden = true;
     els.copyShortlistBtn.disabled = false;
     els.sheetClearAllBtn.disabled = false;
+    syncPrintSlipBtn(true);
     els.savedSheetList.innerHTML = "";
 
     groups.forEach((group) => {
@@ -2676,7 +2885,10 @@
       card.appendChild(picksWrap);
       els.savedSheetList.appendChild(card);
     });
+
+    buildPrintSlip(groups, count);
   }
+
   
   function setupDraggableBubble() {
   const bubble = els.savedBubble;
