@@ -393,30 +393,24 @@
           <div class="accordion-body">
             <div class="league-data-grid" id="league-data-grid">
               <div class="data-stat-tile">
-                <span class="data-stat-label">Completed Matches</span>
+                <span class="data-stat-label">Games played</span>
                 <strong class="data-stat-val" id="ld-matches">—</strong>
               </div>
               <div class="data-stat-tile">
-                <span class="data-stat-label">League Avg (Home / Away)</span>
+                <span class="data-stat-label">League avg (Home / Away)</span>
                 <strong class="data-stat-val" id="ld-averages">—</strong>
               </div>
-              <div class="data-stat-tile">
-                <span class="data-stat-label">Spread Model Active</span>
-                <strong class="data-stat-val" id="ld-model-mode">—</strong>
-              </div>
-              <div class="data-stat-tile">
-                <span class="data-stat-label">Weather Status (Corners)</span>
-                <strong class="data-stat-val" id="ld-weather-status">—</strong>
-              </div>
             </div>
-            <div class="supported-markets-wrap">
-              <span class="control-label">Markets verified in this league's CSV</span>
-              <div class="supported-badges" id="ld-markets-badges"></div>
+            <!-- Kept hidden so app.js won't break when writing to these IDs -->
+            <div hidden aria-hidden="true" style="display: none;">
+              <span id="ld-model-mode"></span>
+              <span id="ld-weather-status"></span>
+              <div id="ld-markets-badges"></div>
             </div>
           </div>
         </details>
       </section>
-
+      
       <!-- 7. Collapsed Accordion: Methodology & Limits -->
       <section class="accordion-section methodology-section" id="methodology-section">
         <details id="methodology-accordion" class="editorial-accordion">
