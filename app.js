@@ -1881,6 +1881,67 @@
     return out;
   }
 
+   function toggleCustomLinePick(forecast, meta, side, line, prob) {
+    if (!forecast || !meta) return;
+
+    const matchKey = buildSavedMatchKey(forecast);
+    const id = buildCustomPickId(forecast, meta.scope, side, line);
+    const existingIdx = state.savedMatches.findIndex((item) => item.id === id);
+
+    if (existingIdx >= 0) {
+      state.savedMatches.splice(existingIdx, 1);
+      saveSavedMatches();
+      renderAll();
+      return;
+    }
+
+    const sideLabel = side === "over" ? "Over" : "Under";
+    const pctText = `${(prob * 100).toFixed(1)}%`;
+    const fairText = prob > 0.001 ? `Fair ${(1 / prob).toFixed(2)}` : "";
+    const pickMeta = [`${pctText} chance`, fairText].filter(Boolean).join(" · ");
+
+    const modelPick = computeBestPlayablePick(forecast, meta.scope);
+    let modelLean = `Proj. ${meta.mu.toFixed(1)} ${meta.cfg.unit}`;
+    if (modelPick && modelPick.displayLine) {
+      const cleanModelLine = modelPick.displayLine.replace(/^Lean:\s*/i, "").trim();
+      const escapedLine = String(line).replace(".", "\\.");
+      const matchesModel = new RegExp(
+        `^${sideLabel}\\s+${escapedLine}(?:\\s|$)`,
+        "i"
+      ).test(cleanModelLine);
+      modelLean = matchesModel
+        ? ""
+        : `Model: ${cleanModelLine} · Proj. ${meta.mu.toFixed(1)}`;
+    }
+
+    const record = {
+      id,
+      matchKey,
+      isCustomPick: true,
+      side,
+      line,
+      statMarket: forecast.statMarket,
+      statMarketLabel: meta.cfg.label,
+      scope: meta.scope,
+      scopeLabel: meta.shortLabel,
+      leagueName: forecast.leagueName,
+      homeName: forecast.homeName,
+      awayName: forecast.awayName,
+      kickoffLabel: forecast.kickoffLabel || "",
+      expectedActive: Number(meta.mu.toFixed(1)),
+      shortPick: `${sideLabel} ${line}`,
+      pickText: `${sideLabel} ${line} ${meta.cfg.unit}`,
+      pickMeta,
+      modelLean,
+      unpredictability:
+        meta.alpha < 1e-6 ? "Steady (Poisson)" : getUnpredictabilityLabel(meta.alpha),
+    };
+
+    state.savedMatches.unshift(record);
+    saveSavedMatches();
+    renderAll();
+  }
+
   function renderLinesTable(forecast, pmfModel, pmfSimple, activeLine, meta, allLines) {
     lastLinesTableArgs = [forecast, pmfModel, pmfSimple, activeLine, meta, allLines];
 
@@ -1945,11 +2006,42 @@
       }
       tr.appendChild(tdLine);
 
+      // Tappable Over % / Under % pick buttons
+      const makeProbPickCell = (side, prob, tdClass) => {
+        const td = document.createElement("td");
+        td.className = tdClass;
+        const sideLabel = side === "over" ? "Over" : "Under";
+        const pctLabel = `${(prob * 100).toFixed(1)}%`;
+        const isSaved = isCustomLineSaved(forecast, meta.scope, side, line);
+        if (isSaved) td.classList.add("has-saved-pick");
+
+        const pickBtn = document.createElement("button");
+        pickBtn.type = "button";
+        pickBtn.className = isSaved ? "prob-pick-btn is-pick-saved" : "prob-pick-btn";
+        pickBtn.textContent = pctLabel;
+        pickBtn.setAttribute("aria-pressed", String(isSaved));
+        pickBtn.setAttribute(
+          "aria-label",
+          `${isSaved ? "Remove" : "Save"} ${meta.shortLabel} ${sideLabel} ${line} ${meta.cfg.unit} (${pctLabel})`
+        );
+        pickBtn.addEventListener("click", () => {
+          toggleCustomLinePick(forecast, meta, side, line, prob);
+          const nowSaved = isCustomLineSaved(forecast, meta.scope, side, line);
+          td.classList.toggle("has-saved-pick", nowSaved);
+          pickBtn.classList.toggle("is-pick-saved", nowSaved);
+          pickBtn.setAttribute("aria-pressed", String(nowSaved));
+          pickBtn.setAttribute(
+            "aria-label",
+            `${nowSaved ? "Remove" : "Save"} ${meta.shortLabel} ${sideLabel} ${line} ${meta.cfg.unit} (${pctLabel})`
+          );
+        });
+
+        td.appendChild(pickBtn);
+        return td;
+      };
+
       // Over %
-      const tdOver = document.createElement("td");
-      tdOver.className = "prob-cell-over";
-      tdOver.textContent = `${(pOver * 100).toFixed(1)}%`;
-      tr.appendChild(tdOver);
+      tr.appendChild(makeProbPickCell("over", pOver, "prob-cell-over"));
 
       // Over Fair
       if (showFair) {
@@ -1960,10 +2052,7 @@
       }
 
       // Under %
-      const tdUnder = document.createElement("td");
-      tdUnder.className = "prob-cell-under";
-      tdUnder.textContent = `${(pUnder * 100).toFixed(1)}%`;
-      tr.appendChild(tdUnder);
+      tr.appendChild(makeProbPickCell("under", pUnder, "prob-cell-under"));
 
       // Under Fair
       if (showFair) {
