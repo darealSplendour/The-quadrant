@@ -376,8 +376,8 @@
             </div>
 
             <div class="danger-zone-row">
-              <span class="danger-hint">Saved matchups are kept on this device only.</span>
-              <button type="button" id="clear-saved-btn" class="btn btn-destructive-outline">Clear Saved Matches</button>
+              <span class="danger-hint">Saved picks are kept on this device only.</span>
+              <button type="button" id="clear-saved-btn" class="btn btn-destructive-outline">Clear Saved Picks</button>
             </div>
           </div>
         </details>
@@ -450,6 +450,18 @@
                 <li><strong>Cards definition:</strong> When red card columns are available alongside yellow cards, totals count yellow + red (otherwise yellow cards only). The active label always states which rule applies.</li>
               </ul>
             </div>
+<h3>How we choose the main pick</h3>
+<p>
+  We skip options above 80%–85% chance because the odds are usually too small (like 1.05 to 1.12) and bookies often don't even offer them. Instead, the main pick focuses on playable odds you can usually find:
+</p>
+<ul>
+  <li><strong>Full-match Corners, Fouls &amp; Shots (70%–80% chance):</strong> Worth around 1.25 to 1.43 odds before bookie margin.</li>
+  <li><strong>Goals, Cards &amp; Team Totals (70%–85% chance):</strong> Worth around 1.18 to 1.43 odds, because shifting one line here changes the odds much faster.</li>
+  <li><strong>Best option:</strong> Shown when no option falls in that range — it picks the best realistic option under 70% instead of going back to tiny odds.</li>
+</ul>
+<p>
+  Keep in mind that bookie odds are usually a bit lower than our fair odds. Every higher-chance line is still in the Over/Under table — tap any <strong>%</strong> to add it to your slip.
+</p>
 
             <details id="technical-note-accordion" class="technical-accordion">
               <summary class="technical-summary">Technical note (for stats readers)</summary>
@@ -504,21 +516,21 @@
     </footer>
   </div>
 
-  <!-- Draggable Floating Saved Matchups Bubble -->
-  <button type="button" id="saved-bubble" class="saved-bubble" hidden aria-label="Open saved matchups" aria-haspopup="dialog" aria-expanded="false">
+  <!-- Draggable Floating Saved Picks Bubble -->
+  <button type="button" id="saved-bubble" class="saved-bubble" hidden aria-label="Open saved picks" aria-haspopup="dialog" aria-expanded="false">
     <svg width="20" height="20" viewBox="0 0 20 20" fill="none" aria-hidden="true">
       <path d="M5 3.25C5 2.55964 5.55964 2 6.25 2H13.75C14.4404 2 15 2.55964 15 3.25V17.5L10 14L5 17.5V3.25Z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/>
     </svg>
     <span class="saved-bubble-badge" id="saved-bubble-badge">0</span>
   </button>
 
-  <!-- Slide-Up Saved Matchups Bottom Sheet -->
+  <!-- Slide-Up Saved picks Bottom Sheet -->
   <div id="saved-sheet-backdrop" class="sheet-backdrop" hidden></div>
   <section id="saved-sheet" class="saved-sheet" role="dialog" aria-modal="true" aria-labelledby="saved-sheet-title" hidden>
     <div class="sheet-handle-bar" aria-hidden="true"></div>
     <div class="sheet-header">
       <div>
-        <h2 class="sheet-title" id="saved-sheet-title">Saved Matchups</h2>
+        <h2 class="sheet-title" id="saved-sheet-title">Saved Picks</h2>
         <span class="sheet-count" id="saved-sheet-count">0 saved</span>
       </div>
       <div class="sheet-header-actions">
@@ -529,7 +541,7 @@
     </div>
     <p class="copy-feedback" id="copy-feedback" hidden>Shortlist copied to clipboard.</p>
     <div class="sheet-body" id="saved-sheet-list"></div>
-    <p class="sheet-empty" id="saved-sheet-empty" hidden>No saved matchups yet. Tap <strong>Save to Compare</strong> on any pick.</p>
+    <p class="sheet-empty" id="saved-sheet-empty" hidden>No saved picks yet. Tap <strong>Save to Compare</strong> on any pick.</p>
   </section>
 
   <!-- Quick Guide Modal -->
