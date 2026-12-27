@@ -2284,15 +2284,35 @@
   // -------------------------------------------------------
   // Saved Matchups Bubble (Draggable + Tap) & Bottom Sheet
   // -------------------------------------------------------
+    function buildSavedMatchKey(forecast) {
+    return `${forecast.leagueId}|${forecast.homeName}|${forecast.awayName}`;
+  }
+
   function buildSavedRecordId(forecast, scope) {
-    return `${forecast.leagueId}|${forecast.homeName}|${forecast.awayName}|${forecast.statMarket}|${scope}`;
+    return `${buildSavedMatchKey(forecast)}|${forecast.statMarket}|${scope}`;
+  }
+
+  function buildCustomPickId(forecast, scope, side, line) {
+    return `${buildSavedMatchKey(forecast)}|${forecast.statMarket}|${scope}|${side}|${line}`;
+  }
+
+  function isCustomLineSaved(forecast, scope, side, line) {
+    if (!forecast) return false;
+    const id = buildCustomPickId(forecast, scope, side, line);
+    return state.savedMatches.some((item) => item.id === id);
   }
 
   function isCurrentMatchSaved(forecast) {
-    const id = buildSavedRecordId(forecast, state.activeScope);
+    if (!forecast) return false;
+    const scope = state.activeScope;
+    const id = buildSavedRecordId(forecast, scope);
     // Also check legacy Corners id format
-    const legacyId = `${forecast.leagueId}|${forecast.homeName}|${forecast.awayName}|${state.activeScope}`;
-    return state.savedMatches.some((item) => item.id === id || (forecast.statMarket === "corners" && item.id === legacyId));
+    const legacyId = `${buildSavedMatchKey(forecast)}|${scope}`;
+    return state.savedMatches.some(
+      (item) =>
+        item.id === id ||
+        (forecast.statMarket === "corners" && item.id === legacyId)
+    );
   }
 
   function toggleSaveCurrentMatch() {
@@ -2300,10 +2320,13 @@
     if (!forecast) return;
 
     const scope = state.activeScope;
+    const matchKey = buildSavedMatchKey(forecast);
     const id = buildSavedRecordId(forecast, scope);
-    const legacyId = `${forecast.leagueId}|${forecast.homeName}|${forecast.awayName}|${scope}`;
+    const legacyId = `${matchKey}|${scope}`;
     const existingIdx = state.savedMatches.findIndex(
-      (item) => item.id === id || (forecast.statMarket === "corners" && item.id === legacyId)
+      (item) =>
+        item.id === id ||
+        (forecast.statMarket === "corners" && item.id === legacyId)
     );
 
     if (existingIdx >= 0) {
@@ -2318,6 +2341,8 @@
 
     const record = {
       id,
+      matchKey,
+      isCustomPick: false,
       statMarket: forecast.statMarket,
       statMarketLabel: meta.cfg.label,
       scope,
@@ -2336,6 +2361,7 @@
     saveSavedMatches();
     renderAll();
   }
+
 
   function applyBubblePosition() {
     const b = els.savedBubble;
