@@ -861,5 +861,203 @@
       "adj_pct": 0.0,
       "note": "Normal"
     }
+  },
+  "2027-01-03_Chelsea_vs_Newcastle": {
+    "league": "eng-premier-league",
+    "home": "Chelsea",
+    "away": "Newcastle",
+    "kickoff_utc": "2027-01-03T14:00:00+00:00",
+    "weather": {
+      "status": "unmapped",
+      "adj_pct": 0.0,
+      "note": "Venue unmapped",
+      "applies_to": [
+        "corners"
+      ]
+    },
+    "team_news": {
+      "adj_pct": 0.0,
+      "note": "No update yet"
+    },
+    "game_script": {
+      "adj_pct": 0.0,
+      "note": "Normal"
+    }
+  },
+  "2027-01-03_Man City_vs_Spurs": {
+    "league": "eng-premier-league",
+    "home": "Man City",
+    "away": "Spurs",
+    "kickoff_utc": "2027-01-03T16:30:00+00:00",
+    "weather": {
+      "status": "unmapped",
+      "adj_pct": 0.0,
+      "note": "Venue unmapped",
+      "applies_to": [
+        "corners"
+      ]
+    },
+    "team_news": {
+      "adj_pct": 0.0,
+      "note": "No update yet"
+    },
+    "game_script": {
+      "adj_pct": 0.0,
+      "note": "Normal"
+    }
+  },
+  "2027-01-03_Villarreal CF_vs_Sevilla FC": {
+    "league": "esp-la-liga",
+    "home": "Villarreal CF",
+    "away": "Sevilla FC",
+    "kickoff_utc": "2027-01-03T13:00:00+00:00",
+    "weather": {
+      "status": "unmapped",
+      "adj_pct": 0.0,
+      "note": "Venue unmapped",
+      "applies_to": [
+        "corners"
+      ]
+    },
+    "team_news": {
+      "adj_pct": 0.0,
+      "note": "No update yet"
+    },
+    "game_script": {
+      "adj_pct": 0.0,
+      "note": "Normal"
+    }
+  },
+  "2027-01-03_Real Madrid_vs_Getafe CF": {
+    "league": "esp-la-liga",
+    "home": "Real Madrid",
+    "away": "Getafe CF",
+    "kickoff_utc": "2027-01-03T15:15:00+00:00",
+    "weather": {
+      "status": "unmapped",
+      "adj_pct": 0.0,
+      "note": "Venue unmapped",
+      "applies_to": [
+        "corners"
+      ]
+    },
+    "team_news": {
+      "adj_pct": 0.0,
+      "note": "No update yet"
+    },
+    "game_script": {
+      "adj_pct": 0.0,
+      "note": "Normal"
+    }
+  },
+  "2027-01-03_Málaga CF_vs_Elche CF": {
+    "league": "esp-la-liga",
+    "home": "Málaga CF",
+    "away": "Elche CF",
+    "kickoff_utc": "2027-01-03T17:30:00+00:00",
+    "weather": {
+      "status": "unmapped",
+      "adj_pct": 0.0,
+      "note": "Venue unmapped",
+      "applies_to": [
+        "corners"
+      ]
+    },
+    "team_news": {
+      "adj_pct": 0.0,
+      "note": "No update yet"
+    },
+    "game_script": {
+      "adj_pct": 0.0,
+      "note": "Normal"
+    }
+  },
+  "2027-01-03_R. Racing Club_vs_Athletic Club": {
+    "league": "esp-la-liga",
+    "home": "R. Racing Club",
+    "away": "Athletic Club",
+    "kickoff_utc": "2027-01-03T17:30:00+00:00",
+    "weather": {
+      "status": "unmapped",
+      "adj_pct": 0.0,
+      "note": "Venue unmapped",
+      "applies_to": [
+        "corners"
+      ]
+    },
+    "team_news": {
+      "adj_pct": 0.0,
+      "note": "No update yet"
+    },
+    "game_script": {
+      "adj_pct": 0.0,
+      "note": "Normal"
+    }
+  },
+  "2027-01-03_Como_vs_Lecce": {
+    "league": "ita-serie-a",
+    "home": "Como",
+    "away": "Lecce",
+    "kickoff_utc": "2027-01-03T14:00:00+00:00",
+    "weather": {
+      "status": "unmapped",
+      "adj_pct": 0.0,
+      "note": "Venue unmapped",
+      "applies_to": [
+        "corners"
+      ]
+    },
+    "team_news": {
+      "adj_pct": 0.0,
+      "note": "No update yet"
+    },
+    "game_script": {
+      "adj_pct": 0.0,
+      "note": "Normal"
+    }
+  },
+  "2027-01-03_Udinese_vs_Atalanta": {
+    "league": "ita-serie-a",
+    "home": "Udinese",
+    "away": "Atalanta",
+    "kickoff_utc": "2027-01-03T14:00:00+00:00",
+    "weather": {
+      "status": "unmapped",
+      "adj_pct": 0.0,
+      "note": "Venue unmapped",
+      "applies_to": [
+        "corners"
+      ]
+    },
+    "team_news": {
+      "adj_pct": 0.0,
+      "note": "No update yet"
+    },
+    "game_script": {
+      "adj_pct": 0.0,
+      "note": "Normal"
+    }
+  },
+  "2027-01-03_Parma_vs_Napoli": {
+    "league": "ita-serie-a",
+    "home": "Parma",
+    "away": "Napoli",
+    "kickoff_utc": "2027-01-03T17:00:00+00:00",
+    "weather": {
+      "status": "unmapped",
+      "adj_pct": 0.0,
+      "note": "Venue unmapped",
+      "applies_to": [
+        "corners"
+      ]
+    },
+    "team_news": {
+      "adj_pct": 0.0,
+      "note": "No update yet"
+    },
+    "game_script": {
+      "adj_pct": 0.0,
+      "note": "Normal"
+    }
   }
 }
