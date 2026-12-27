@@ -2435,77 +2435,130 @@
   }
 
   function setupDraggableBubble() {
-    const bubble = els.savedBubble;
-    let dragging = false;
-    let moved = false;
-    let pointerId = null;
-    let startX = 0;
-    let startY = 0;
-    let originLeft = 0;
-    let originTop = 0;
+  const bubble = els.savedBubble;
+  if (!bubble) return;
 
-    bubble.addEventListener("pointerdown", (e) => {
-      if (e.pointerType === "mouse" && e.button !== 0) return;
-      dragging = true;
-      moved = false;
-      pointerId = e.pointerId;
-      startX = e.clientX;
-      startY = e.clientY;
-      const rect = bubble.getBoundingClientRect();
-      originLeft = rect.left;
-      originTop = rect.top;
-      bubble.setPointerCapture(pointerId);
-    });
+  let dragging = false;
+  let moved = false;
+  let pointerId = null;
+  let startX = 0;
+  let startY = 0;
+  let originLeft = 0;
+  let originTop = 0;
+  let snapTimer = null;
 
-    bubble.addEventListener("pointermove", (e) => {
-      if (!dragging || e.pointerId !== pointerId) return;
-      const dx = e.clientX - startX;
-      const dy = e.clientY - startY;
-      if (!moved && Math.hypot(dx, dy) < DRAG_THRESHOLD_PX) return;
+  const snapToClosestEdge = (animate = true) => {
+    const rect = bubble.getBoundingClientRect();
+    if (rect.width === 0 || rect.height === 0) return null;
 
+    const minL = BUBBLE_MARGIN_PX;
+    const minT = BUBBLE_MARGIN_PX;
+    const maxL = Math.max(minL, window.innerWidth - rect.width - BUBBLE_MARGIN_PX);
+    const maxT = Math.max(minT, window.innerHeight - rect.height - BUBBLE_MARGIN_PX);
+
+    const curL = Math.max(minL, Math.min(maxL, rect.left));
+    const curT = Math.max(minT, Math.min(maxT, rect.top));
+
+    const candidates = [
+      { d: curL - minL, left: minL, top: curT },
+      { d: maxL - curL, left: maxL, top: curT },
+      { d: curT - minT, left: curL, top: minT },
+      { d: maxT - curT, left: curL, top: maxT },
+    ];
+    candidates.sort((a, b) => a.d - b.d);
+
+    const left = Math.round(candidates[0].left);
+    const top = Math.round(candidates[0].top);
+
+    if (animate) {
+      bubble.classList.add("is-snapping");
+      clearTimeout(snapTimer);
+      snapTimer = setTimeout(() => bubble.classList.remove("is-snapping"), 260);
+    } else {
+      bubble.classList.remove("is-snapping");
+    }
+
+    bubble.style.left = `${left}px`;
+    bubble.style.top = `${top}px`;
+    bubble.style.right = "auto";
+    bubble.style.bottom = "auto";
+
+    return { left, top };
+  };
+
+  bubble.addEventListener("pointerdown", (e) => {
+    if (e.pointerType === "mouse" && e.button !== 0) return;
+    clearTimeout(snapTimer);
+    bubble.classList.remove("is-snapping");
+    dragging = true;
+    moved = false;
+    pointerId = e.pointerId;
+    startX = e.clientX;
+    startY = e.clientY;
+    const rect = bubble.getBoundingClientRect();
+    originLeft = rect.left;
+    originTop = rect.top;
+  });
+
+  bubble.addEventListener("pointermove", (e) => {
+    if (!dragging || e.pointerId !== pointerId) return;
+    const dx = e.clientX - startX;
+    const dy = e.clientY - startY;
+    if (!moved && Math.hypot(dx, dy) < DRAG_THRESHOLD_PX) return;
+
+    if (!moved) {
       moved = true;
       bubble.classList.add("is-dragging");
-      const rect = bubble.getBoundingClientRect();
-      const maxL = Math.max(BUBBLE_MARGIN_PX, window.innerWidth - rect.width - BUBBLE_MARGIN_PX);
-      const maxT = Math.max(BUBBLE_MARGIN_PX, window.innerHeight - rect.height - BUBBLE_MARGIN_PX);
-      const left = Math.max(BUBBLE_MARGIN_PX, Math.min(maxL, originLeft + dx));
-      const top = Math.max(BUBBLE_MARGIN_PX, Math.min(maxT, originTop + dy));
-
-      bubble.style.left = `${left}px`;
-      bubble.style.top = `${top}px`;
-      bubble.style.right = "auto";
-      bubble.style.bottom = "auto";
-    });
-
-    const endDrag = (e) => {
-      if (!dragging || (pointerId !== null && e.pointerId !== pointerId)) return;
-      dragging = false;
-      bubble.classList.remove("is-dragging");
       try {
-        if (pointerId !== null) bubble.releasePointerCapture(pointerId);
+        bubble.setPointerCapture(pointerId);
       } catch {}
-      pointerId = null;
+    }
 
-      if (moved) {
-        const rect = bubble.getBoundingClientRect();
-        saveBubblePos({ left: Math.round(rect.left), top: Math.round(rect.top) });
-      } else {
-        openSavedSheet();
-      }
-    };
+    const rect = bubble.getBoundingClientRect();
+    const maxL = Math.max(BUBBLE_MARGIN_PX, window.innerWidth - rect.width - BUBBLE_MARGIN_PX);
+    const maxT = Math.max(BUBBLE_MARGIN_PX, window.innerHeight - rect.height - BUBBLE_MARGIN_PX);
+    const left = Math.max(BUBBLE_MARGIN_PX, Math.min(maxL, originLeft + dx));
+    const top = Math.max(BUBBLE_MARGIN_PX, Math.min(maxT, originTop + dy));
 
-    bubble.addEventListener("pointerup", endDrag);
-    bubble.addEventListener("pointercancel", endDrag);
+    bubble.style.left = `${left}px`;
+    bubble.style.top = `${top}px`;
+    bubble.style.right = "auto";
+    bubble.style.bottom = "auto";
+  });
 
-    // Support keyboard activation (Enter / Space) without double-firing on pointer taps
-    bubble.addEventListener("click", (e) => {
-      if (e.detail === 0) openSavedSheet();
-    });
+  const endDrag = (e) => {
+    if (!dragging || (pointerId !== null && e.pointerId !== pointerId)) return;
+    dragging = false;
+    bubble.classList.remove("is-dragging");
+    try {
+      if (pointerId !== null) bubble.releasePointerCapture(pointerId);
+    } catch {}
+    pointerId = null;
 
-    window.addEventListener("resize", () => {
-      if (state.bubblePos && !bubble.hidden) applyBubblePosition();
-    });
-  }
+    if (moved) {
+      const snapped = snapToClosestEdge(true);
+      if (snapped) saveBubblePos(snapped);
+    } else if (e.type !== "pointercancel") {
+      openSavedSheet();
+    }
+  };
+
+  bubble.addEventListener("pointerup", endDrag);
+  bubble.addEventListener("pointercancel", endDrag);
+
+  // Support keyboard activation (Enter / Space)
+  bubble.addEventListener("click", (e) => {
+    if (e.detail === 0) openSavedSheet();
+  });
+
+  window.addEventListener("resize", () => {
+    if (state.bubblePos && !bubble.hidden) {
+      applyBubblePosition();
+      snapToClosestEdge(false);
+    }
+  });
+}
+
 
   async function copyShortlistToClipboard() {
     if (state.savedMatches.length === 0) return;
