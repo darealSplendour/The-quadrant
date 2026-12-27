@@ -1931,3 +1931,6 @@ input {
   right: 16px;
   bottom: calc(16px + env(safe-area-inset-bottom));
 }
+.saved-bubble.is-snapping {
+  transition: left 0.22s ease-out, top 0.22s ease-out;
+}
