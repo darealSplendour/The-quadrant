@@ -2376,12 +2376,12 @@
     els.sheetClearAllBtn.classList.remove("is-confirming");
   }
 
-  function renderSavedUI() {
+    function renderSavedUI() {
     const count = state.savedMatches.length;
     els.savedBubbleBadge.textContent = String(count);
-    els.savedSheetCount.textContent = `${count} saved`;
 
     if (count === 0) {
+      els.savedSheetCount.textContent = "0 saved";
       els.savedBubble.hidden = true;
       els.savedSheetList.innerHTML = "";
       els.savedSheetEmpty.hidden = false;
@@ -2389,6 +2389,32 @@
       els.sheetClearAllBtn.disabled = true;
       return;
     }
+
+    const getGroupKey = (item) =>
+      item.matchKey || `${item.leagueName}|${item.homeName}|${item.awayName}`;
+
+    const groups = new Map();
+    state.savedMatches.forEach((item) => {
+      const key = getGroupKey(item);
+      if (!groups.has(key)) {
+        groups.set(key, {
+          key,
+          homeName: item.homeName,
+          awayName: item.awayName,
+          leagueName: item.leagueName,
+          kickoffLabel: item.kickoffLabel || "",
+          items: [],
+        });
+      }
+      const group = groups.get(key);
+      if (!group.kickoffLabel && item.kickoffLabel) {
+        group.kickoffLabel = item.kickoffLabel;
+      }
+      group.items.push(item);
+    });
+
+    const gameCount = groups.size;
+    els.savedSheetCount.textContent = `${gameCount} ${gameCount === 1 ? "game" : "games"} · ${count} ${count === 1 ? "pick" : "picks"}`;
 
     els.savedBubble.hidden = false;
     if (state.bubblePos) {
@@ -2400,40 +2426,107 @@
     els.sheetClearAllBtn.disabled = false;
     els.savedSheetList.innerHTML = "";
 
-    state.savedMatches.forEach((item) => {
+    groups.forEach((group) => {
       const card = document.createElement("article");
-      card.className = "saved-sheet-card";
+      card.className = "saved-sheet-card saved-group-card";
 
-      const main = document.createElement("div");
-      main.className = "saved-sheet-card-main";
-      main.innerHTML = `
+      const header = document.createElement("div");
+      header.className = "saved-group-header";
+
+      const headerMain = document.createElement("div");
+      headerMain.className = "saved-group-header-main";
+      const kickoffPart = group.kickoffLabel ? ` · ${escapeHtml(group.kickoffLabel)}` : "";
+      const pickCountBadge =
+        group.items.length > 1
+          ? `<span class="saved-group-count">${group.items.length} picks</span>`
+          : "";
+      headerMain.innerHTML = `
         <div class="saved-sheet-tags">
-          <span class="saved-market-badge">${escapeHtml(item.statMarketLabel)}</span>
-          <span class="saved-league-txt">${escapeHtml(item.leagueName)}</span>
+          <span class="saved-league-txt">${escapeHtml(group.leagueName)}${kickoffPart}</span>
+          ${pickCountBadge}
         </div>
-        <h3 class="saved-sheet-title">${escapeHtml(item.homeName)} vs. ${escapeHtml(item.awayName)}</h3>
-        <div class="saved-sheet-pick">${escapeHtml(item.pickText)}</div>
-        <div class="saved-sheet-meta">${escapeHtml(item.pickMeta)}${item.kickoffLabel ? ` · ${escapeHtml(item.kickoffLabel)}` : ""}</div>
+        <h3 class="saved-sheet-title">${escapeHtml(group.homeName)} vs. ${escapeHtml(group.awayName)}</h3>
       `;
+      header.appendChild(headerMain);
 
-      const removeBtn = document.createElement("button");
-      removeBtn.type = "button";
-      removeBtn.className = "sheet-remove-btn";
-      removeBtn.setAttribute("aria-label", `Remove ${item.homeName} vs ${item.awayName}`);
-      removeBtn.innerHTML = "&times;";
-      removeBtn.addEventListener("click", () => {
-        state.savedMatches = state.savedMatches.filter((m) => m.id !== item.id);
-        saveSavedMatches();
-        if (state.savedMatches.length === 0) closeSavedSheet();
-        renderAll();
+      if (group.items.length > 1) {
+        const clearMatchBtn = document.createElement("button");
+        clearMatchBtn.type = "button";
+        clearMatchBtn.className = "sheet-clear-match-btn";
+        clearMatchBtn.textContent = "Clear";
+        clearMatchBtn.setAttribute(
+          "aria-label",
+          `Clear all picks for ${group.homeName} vs ${group.awayName}`
+        );
+        clearMatchBtn.addEventListener("click", () => {
+          state.savedMatches = state.savedMatches.filter(
+            (m) => getGroupKey(m) !== group.key
+          );
+          saveSavedMatches();
+          if (state.savedMatches.length === 0) closeSavedSheet();
+          renderAll();
+        });
+        header.appendChild(clearMatchBtn);
+      }
+
+      card.appendChild(header);
+
+      const picksWrap = document.createElement("div");
+      picksWrap.className = "saved-pick-list";
+
+      group.items.forEach((item) => {
+        const row = document.createElement("div");
+        row.className = "saved-pick-row";
+
+        const marketBadge = item.scopeLabel
+          ? `${item.statMarketLabel} · ${item.scopeLabel}`
+          : item.statMarketLabel;
+        const displayPick = item.shortPick || item.pickText;
+        const metaLine = item.pickMeta
+          ? `<div class="saved-sheet-meta">${escapeHtml(item.pickMeta)}</div>`
+          : "";
+        // Delete or comment out this line later if you prefer the sheet without it:
+        const modelLeanLine =
+          item.isCustomPick && item.modelLean
+            ? `<div class="saved-model-lean">${escapeHtml(item.modelLean)}</div>`
+            : "";
+
+        const pickMain = document.createElement("div");
+        pickMain.className = "saved-pick-main";
+        pickMain.innerHTML = `
+          <div class="saved-pick-headline">
+            <span class="saved-market-badge">${escapeHtml(marketBadge)}</span>
+            <span class="saved-sheet-pick">${escapeHtml(displayPick)}</span>
+          </div>
+          ${metaLine}
+          ${modelLeanLine}
+        `;
+
+        const removeBtn = document.createElement("button");
+        removeBtn.type = "button";
+        removeBtn.className = "sheet-remove-btn sheet-pick-remove-btn";
+        removeBtn.setAttribute(
+          "aria-label",
+          `Remove ${marketBadge} ${displayPick} for ${group.homeName} vs ${group.awayName}`
+        );
+        removeBtn.innerHTML = "&times;";
+        removeBtn.addEventListener("click", () => {
+          state.savedMatches = state.savedMatches.filter((m) => m.id !== item.id);
+          saveSavedMatches();
+          if (state.savedMatches.length === 0) closeSavedSheet();
+          renderAll();
+        });
+
+        row.appendChild(pickMain);
+        row.appendChild(removeBtn);
+        picksWrap.appendChild(row);
       });
 
-      card.appendChild(main);
-      card.appendChild(removeBtn);
+      card.appendChild(picksWrap);
       els.savedSheetList.appendChild(card);
     });
   }
-
+  
   function setupDraggableBubble() {
   const bubble = els.savedBubble;
   if (!bubble) return;
