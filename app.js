@@ -2578,7 +2578,7 @@
     });
   }
 
-  function buildPrintSlip(_unusedGroups, totalPicks) {
+    function buildPrintSlip(_unusedGroups, totalPicks) {
     const slipEl = document.getElementById("print-slip");
     if (!slipEl) return;
 
@@ -2615,8 +2615,6 @@
         .replace(/\bProj\.\s*/gi, "expected avg ")
         .replace(/\s*·\s*/g, " — ");
 
-    // Always group by normalized league + home + away so different stats
-    // (Corners, Shots, Goals, etc.) for the same match stay in ONE card.
     const groups = new Map();
     saved.forEach((item) => {
       const key = `${normalize(item.leagueName)}|${normalize(item.homeName)}|${normalize(item.awayName)}`;
@@ -2641,8 +2639,6 @@
     const matchCount = groups.size;
     const allChances = [];
     const allOdds = [];
-    const matchBestProbs = [];
-    const matchRiskProbs = [];
 
     const printedAt = new Date().toLocaleString("en-GB", {
       day: "numeric",
@@ -2654,20 +2650,11 @@
 
     const cardsHtml = [];
     groups.forEach((group) => {
-      const gChances = [];
-      const gOdds = [];
-
       const rowsHtml = group.items
         .map((item) => {
           const parsed = parseMeta(item.pickMeta);
-          if (parsed.chance !== null) {
-            allChances.push(parsed.chance);
-            gChances.push(parsed.chance);
-          }
-          if (parsed.fairOdds !== null) {
-            allOdds.push(parsed.fairOdds);
-            gOdds.push(parsed.fairOdds);
-          }
+          if (parsed.chance !== null) allChances.push(parsed.chance);
+          if (parsed.fairOdds !== null) allOdds.push(parsed.fairOdds);
 
           const marketBadge = item.scopeLabel
             ? `${item.statMarketLabel} · ${item.scopeLabel}`
@@ -2677,10 +2664,9 @@
             parsed.chance !== null ? `${parsed.chance.toFixed(1)}%` : "—";
           const oddsStr =
             parsed.fairOdds !== null ? parsed.fairOdds.toFixed(2) : "—";
-          const leanNote =
-            item.isCustomPick && item.modelLean
-              ? `<p class="slip-pick-note">${escapeHtml(plainLean(item.modelLean))}</p>`
-              : "";
+          const leanNote = item.modelLean
+            ? `<p class="slip-pick-note">${escapeHtml(plainLean(item.modelLean))}</p>`
+            : "";
 
           return `
             <div class="slip-pick-row">
@@ -2701,34 +2687,9 @@
         })
         .join("");
 
-      if (gChances.length > 0) {
-        matchBestProbs.push(Math.max(...gChances) / 100);
-        matchRiskProbs.push(Math.min(...gChances) / 100);
-      }
-
       const kickoffLine = group.kickoffLabel
         ? `<p class="slip-match-kickoff">${escapeHtml(group.kickoffLabel)}</p>`
         : "";
-
-      let subtotalHtml = "";
-      if (group.items.length > 1) {
-        const subAvg =
-          gChances.length > 0
-            ? `${(gChances.reduce((a, b) => a + b, 0) / gChances.length).toFixed(1)}%`
-            : "—";
-        const subOdds =
-          gOdds.length > 0
-            ? Math.min(...gOdds) === Math.max(...gOdds)
-              ? Math.min(...gOdds).toFixed(2)
-              : `${Math.min(...gOdds).toFixed(2)} – ${Math.max(...gOdds).toFixed(2)}`
-            : "—";
-        subtotalHtml = `
-          <div class="slip-match-subtotal">
-            <span>Subtotal: <strong>${group.items.length} picks</strong> in this match</span>
-            <span>Avg chance <strong>${subAvg}</strong> · Fair odds <strong>${subOdds}</strong></span>
-          </div>
-        `;
-      }
 
       cardsHtml.push(`
         <article class="slip-match-card">
@@ -2740,7 +2701,6 @@
             <span class="slip-league-pill">${escapeHtml(group.leagueName)}</span>
           </div>
           <div class="slip-picks">${rowsHtml}</div>
-          ${subtotalHtml}
         </article>
       `);
     });
@@ -2756,23 +2716,6 @@
           ? Math.min(...allOdds).toFixed(2)
           : `${Math.min(...allOdds).toFixed(2)} – ${Math.max(...allOdds).toFixed(2)}`
         : "—";
-
-    // Plain-English multiples guide using ONLY 1 pick per match
-    let multiplesText = "";
-    if (matchBestProbs.length >= 2) {
-      const highProb = matchBestProbs.reduce((acc, p) => acc * p, 1);
-      const lowProb = matchRiskProbs.reduce((acc, p) => acc * p, 1);
-      const minComboOdds = 1 / highProb;
-      const maxComboOdds = 1 / lowProb;
-      const isSingleRange = Math.abs(highProb - lowProb) < 0.002;
-
-      multiplesText = isSingleRange
-        ? `<strong>Multiples guide (${matchBestProbs.length}-match combo, 1 pick per match):</strong> Estimated chance <strong>${(highProb * 100).toFixed(1)}%</strong> · Fair odds <strong>~${minComboOdds.toFixed(2)}</strong>. Same-match picks stay grouped and aren't multiplied together, since one result can affect the other.`
-        : `<strong>Multiples guide (${matchBestProbs.length}-match combo, 1 pick per match):</strong> Estimated chance <strong>${(lowProb * 100).toFixed(1)}% – ${(highProb * 100).toFixed(1)}%</strong> · Fair odds <strong>~${minComboOdds.toFixed(2)} – ${maxComboOdds.toFixed(2)}</strong>. Same-match picks stay grouped and aren't multiplied together, since one result can affect the other.`;
-    } else {
-      multiplesText =
-        `<strong>Multiples guide:</strong> All picks here are from 1 match. Use each pick's fair odds on its own — picks from the same game aren't multiplied together.`;
-    }
 
     slipEl.innerHTML = `
       <div class="slip-header">
@@ -2825,7 +2768,7 @@
         <div class="slip-totals-box">
           <div class="slip-totals-top">
             <div class="slip-totals-left">
-              <p class="slip-totals-title">Slip Totals &amp; Multiples Guide</p>
+              <p class="slip-totals-title">Slip Totals</p>
               <div class="slip-totals-grid">
                 <div>Total Picks: <strong>${saved.length}</strong> (${matchCount} ${matchCount === 1 ? "match" : "matches"})</div>
                 <div>Fair Odds Range: <strong>${oddsRangeStr}</strong></div>
@@ -2840,7 +2783,6 @@
               <span class="slip-qr-label">Scan to open</span>
             </div>
           </div>
-          <p class="slip-multiples-note">${multiplesText}</p>
         </div>
       </div>
     `;
@@ -2857,7 +2799,6 @@
       );
     }
   }
-
 
   function renderSavedUI() {
     const count = state.savedMatches.length;
