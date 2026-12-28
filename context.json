@@ -231,9 +231,9 @@
     "kickoff_utc": "2026-12-29T19:30:00+00:00",
     "weather": {
       "status": "ok",
-      "temp_c": 8.0,
-      "precip_mm": 3.7,
-      "wind_kmh": 14.0,
+      "temp_c": 7.9,
+      "precip_mm": 2.0,
+      "wind_kmh": 11.9,
       "adj_pct": -0.05,
       "note": "Heavy rain or strong wind (-5%)",
       "applies_to": [
@@ -410,9 +410,9 @@
     "kickoff_utc": "2026-12-30T20:15:00+00:00",
     "weather": {
       "status": "ok",
-      "temp_c": 4.6,
+      "temp_c": 3.8,
       "precip_mm": 0.0,
-      "wind_kmh": 17.6,
+      "wind_kmh": 15.1,
       "adj_pct": 0.0,
       "note": "Clear / calm",
       "applies_to": [
@@ -458,11 +458,11 @@
     "kickoff_utc": "2027-01-01T20:00:00+00:00",
     "weather": {
       "status": "ok",
-      "temp_c": 5.6,
-      "precip_mm": 0.1,
-      "wind_kmh": 28.4,
-      "adj_pct": -0.02,
-      "note": "Light rain or breezy (-2%)",
+      "temp_c": 3.0,
+      "precip_mm": 0.0,
+      "wind_kmh": 16.2,
+      "adj_pct": 0.0,
+      "note": "Clear / calm",
       "applies_to": [
         "corners"
       ]
@@ -549,9 +549,9 @@
     "kickoff_utc": "2027-01-02T15:00:00+00:00",
     "weather": {
       "status": "ok",
-      "temp_c": 5.9,
+      "temp_c": 3.6,
       "precip_mm": 0.0,
-      "wind_kmh": 15.5,
+      "wind_kmh": 10.4,
       "adj_pct": 0.0,
       "note": "Clear / calm",
       "applies_to": [
@@ -618,9 +618,9 @@
     "kickoff_utc": "2027-01-02T13:00:00+00:00",
     "weather": {
       "status": "ok",
-      "temp_c": 8.7,
+      "temp_c": 9.0,
       "precip_mm": 0.0,
-      "wind_kmh": 15.9,
+      "wind_kmh": 16.7,
       "adj_pct": 0.0,
       "note": "Clear / calm",
       "applies_to": [
@@ -643,9 +643,9 @@
     "kickoff_utc": "2027-01-02T15:15:00+00:00",
     "weather": {
       "status": "ok",
-      "temp_c": 16.6,
+      "temp_c": 16.5,
       "precip_mm": 0.0,
-      "wind_kmh": 23.2,
+      "wind_kmh": 26.4,
       "adj_pct": -0.02,
       "note": "Light rain or breezy (-2%)",
       "applies_to": [
@@ -668,9 +668,9 @@
     "kickoff_utc": "2027-01-02T11:30:00+00:00",
     "weather": {
       "status": "ok",
-      "temp_c": 15.8,
+      "temp_c": 14.7,
       "precip_mm": 0.0,
-      "wind_kmh": 15.9,
+      "wind_kmh": 12.6,
       "adj_pct": 0.0,
       "note": "Clear / calm",
       "applies_to": [
@@ -1087,6 +1087,28 @@
     "home": "Bologna",
     "away": "Juventus",
     "kickoff_utc": "2027-01-03T19:45:00+00:00",
+    "weather": {
+      "status": "unmapped",
+      "adj_pct": 0.0,
+      "note": "Venue unmapped",
+      "applies_to": [
+        "corners"
+      ]
+    },
+    "team_news": {
+      "adj_pct": 0.0,
+      "note": "No update yet"
+    },
+    "game_script": {
+      "adj_pct": 0.0,
+      "note": "Normal"
+    }
+  },
+  "2027-01-04_Real Betis_vs_Deportivo Alavés": {
+    "league": "esp-la-liga",
+    "home": "Real Betis",
+    "away": "Deportivo Alavés",
+    "kickoff_utc": "2027-01-04T20:00:00+00:00",
     "weather": {
       "status": "unmapped",
       "adj_pct": 0.0,
