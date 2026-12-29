@@ -410,9 +410,9 @@
     "kickoff_utc": "2026-12-30T20:15:00+00:00",
     "weather": {
       "status": "ok",
-      "temp_c": 3.8,
-      "precip_mm": 0.0,
-      "wind_kmh": 17.6,
+      "temp_c": 4.3,
+      "precip_mm": 0.1,
+      "wind_kmh": 14.8,
       "adj_pct": 0.0,
       "note": "Clear / calm",
       "applies_to": [
@@ -458,9 +458,9 @@
     "kickoff_utc": "2027-01-01T20:00:00+00:00",
     "weather": {
       "status": "ok",
-      "temp_c": 3.0,
+      "temp_c": 2.4,
       "precip_mm": 0.0,
-      "wind_kmh": 16.2,
+      "wind_kmh": 13.0,
       "adj_pct": 0.0,
       "note": "Clear / calm",
       "applies_to": [
@@ -549,9 +549,9 @@
     "kickoff_utc": "2027-01-02T15:00:00+00:00",
     "weather": {
       "status": "ok",
-      "temp_c": 3.6,
+      "temp_c": 3.9,
       "precip_mm": 0.0,
-      "wind_kmh": 10.4,
+      "wind_kmh": 11.9,
       "adj_pct": 0.0,
       "note": "Clear / calm",
       "applies_to": [
@@ -618,9 +618,9 @@
     "kickoff_utc": "2027-01-02T13:00:00+00:00",
     "weather": {
       "status": "ok",
-      "temp_c": 10.3,
+      "temp_c": 9.6,
       "precip_mm": 0.0,
-      "wind_kmh": 15.1,
+      "wind_kmh": 12.7,
       "adj_pct": 0.0,
       "note": "Clear / calm",
       "applies_to": [
@@ -643,11 +643,11 @@
     "kickoff_utc": "2027-01-02T15:15:00+00:00",
     "weather": {
       "status": "ok",
-      "temp_c": 17.5,
+      "temp_c": 19.9,
       "precip_mm": 0.0,
-      "wind_kmh": 31.8,
-      "adj_pct": -0.05,
-      "note": "Heavy rain or strong wind (-5%)",
+      "wind_kmh": 25.7,
+      "adj_pct": -0.02,
+      "note": "Light rain or breezy (-2%)",
       "applies_to": [
         "corners"
       ]
@@ -668,9 +668,9 @@
     "kickoff_utc": "2027-01-02T11:30:00+00:00",
     "weather": {
       "status": "ok",
-      "temp_c": 16.9,
+      "temp_c": 16.1,
       "precip_mm": 0.0,
-      "wind_kmh": 16.6,
+      "wind_kmh": 12.6,
       "adj_pct": 0.0,
       "note": "Clear / calm",
       "applies_to": [
@@ -1109,6 +1109,182 @@
     "home": "Real Betis",
     "away": "Deportivo Alavés",
     "kickoff_utc": "2027-01-04T20:00:00+00:00",
+    "weather": {
+      "status": "unmapped",
+      "adj_pct": 0.0,
+      "note": "Venue unmapped",
+      "applies_to": [
+        "corners"
+      ]
+    },
+    "team_news": {
+      "adj_pct": 0.0,
+      "note": "No update yet"
+    },
+    "game_script": {
+      "adj_pct": 0.0,
+      "note": "Normal"
+    }
+  },
+  "2027-01-05_Arsenal_vs_Brentford": {
+    "league": "eng-premier-league",
+    "home": "Arsenal",
+    "away": "Brentford",
+    "kickoff_utc": "2027-01-05T19:30:00+00:00",
+    "weather": {
+      "status": "unmapped",
+      "adj_pct": 0.0,
+      "note": "Venue unmapped",
+      "applies_to": [
+        "corners"
+      ]
+    },
+    "team_news": {
+      "adj_pct": 0.0,
+      "note": "No update yet"
+    },
+    "game_script": {
+      "adj_pct": 0.0,
+      "note": "Normal"
+    }
+  },
+  "2027-01-05_Brighton_vs_Bournemouth": {
+    "league": "eng-premier-league",
+    "home": "Brighton",
+    "away": "Bournemouth",
+    "kickoff_utc": "2027-01-05T19:30:00+00:00",
+    "weather": {
+      "status": "unmapped",
+      "adj_pct": 0.0,
+      "note": "Venue unmapped",
+      "applies_to": [
+        "corners"
+      ]
+    },
+    "team_news": {
+      "adj_pct": 0.0,
+      "note": "No update yet"
+    },
+    "game_script": {
+      "adj_pct": 0.0,
+      "note": "Normal"
+    }
+  },
+  "2027-01-05_Everton_vs_Aston Villa": {
+    "league": "eng-premier-league",
+    "home": "Everton",
+    "away": "Aston Villa",
+    "kickoff_utc": "2027-01-05T19:30:00+00:00",
+    "weather": {
+      "status": "unmapped",
+      "adj_pct": 0.0,
+      "note": "Venue unmapped",
+      "applies_to": [
+        "corners"
+      ]
+    },
+    "team_news": {
+      "adj_pct": 0.0,
+      "note": "No update yet"
+    },
+    "game_script": {
+      "adj_pct": 0.0,
+      "note": "Normal"
+    }
+  },
+  "2027-01-05_Nott'm Forest_vs_Hull": {
+    "league": "eng-premier-league",
+    "home": "Nott'm Forest",
+    "away": "Hull",
+    "kickoff_utc": "2027-01-05T19:30:00+00:00",
+    "weather": {
+      "status": "unmapped",
+      "adj_pct": 0.0,
+      "note": "Venue unmapped",
+      "applies_to": [
+        "corners"
+      ]
+    },
+    "team_news": {
+      "adj_pct": 0.0,
+      "note": "No update yet"
+    },
+    "game_script": {
+      "adj_pct": 0.0,
+      "note": "Normal"
+    }
+  },
+  "2027-01-05_Sunderland_vs_Liverpool": {
+    "league": "eng-premier-league",
+    "home": "Sunderland",
+    "away": "Liverpool",
+    "kickoff_utc": "2027-01-05T20:15:00+00:00",
+    "weather": {
+      "status": "unmapped",
+      "adj_pct": 0.0,
+      "note": "Venue unmapped",
+      "applies_to": [
+        "corners"
+      ]
+    },
+    "team_news": {
+      "adj_pct": 0.0,
+      "note": "No update yet"
+    },
+    "game_script": {
+      "adj_pct": 0.0,
+      "note": "Normal"
+    }
+  },
+  "2027-01-05_Genoa_vs_Monza": {
+    "league": "ita-serie-a",
+    "home": "Genoa",
+    "away": "Monza",
+    "kickoff_utc": "2027-01-05T17:30:00+00:00",
+    "weather": {
+      "status": "unmapped",
+      "adj_pct": 0.0,
+      "note": "Venue unmapped",
+      "applies_to": [
+        "corners"
+      ]
+    },
+    "team_news": {
+      "adj_pct": 0.0,
+      "note": "No update yet"
+    },
+    "game_script": {
+      "adj_pct": 0.0,
+      "note": "Normal"
+    }
+  },
+  "2027-01-05_Venezia_vs_Roma": {
+    "league": "ita-serie-a",
+    "home": "Venezia",
+    "away": "Roma",
+    "kickoff_utc": "2027-01-05T17:30:00+00:00",
+    "weather": {
+      "status": "unmapped",
+      "adj_pct": 0.0,
+      "note": "Venue unmapped",
+      "applies_to": [
+        "corners"
+      ]
+    },
+    "team_news": {
+      "adj_pct": 0.0,
+      "note": "No update yet"
+    },
+    "game_script": {
+      "adj_pct": 0.0,
+      "note": "Normal"
+    }
+  },
+  "2027-01-05_Milan_vs_Fiorentina": {
+    "league": "ita-serie-a",
+    "home": "Milan",
+    "away": "Fiorentina",
+    "kickoff_utc": "2027-01-05T19:45:00+00:00",
     "weather": {
       "status": "unmapped",
       "adj_pct": 0.0,
