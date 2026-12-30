@@ -411,8 +411,8 @@
     "weather": {
       "status": "ok",
       "temp_c": 4.3,
-      "precip_mm": 0.1,
-      "wind_kmh": 14.8,
+      "precip_mm": 0.3,
+      "wind_kmh": 11.5,
       "adj_pct": 0.0,
       "note": "Clear / calm",
       "applies_to": [
@@ -618,9 +618,9 @@
     "kickoff_utc": "2027-01-02T13:00:00+00:00",
     "weather": {
       "status": "ok",
-      "temp_c": 9.6,
+      "temp_c": 10.2,
       "precip_mm": 0.0,
-      "wind_kmh": 12.7,
+      "wind_kmh": 15.4,
       "adj_pct": 0.0,
       "note": "Clear / calm",
       "applies_to": [
@@ -643,9 +643,9 @@
     "kickoff_utc": "2027-01-02T15:15:00+00:00",
     "weather": {
       "status": "ok",
-      "temp_c": 19.9,
+      "temp_c": 18.2,
       "precip_mm": 0.0,
-      "wind_kmh": 25.7,
+      "wind_kmh": 23.1,
       "adj_pct": -0.02,
       "note": "Light rain or breezy (-2%)",
       "applies_to": [
@@ -668,9 +668,9 @@
     "kickoff_utc": "2027-01-02T11:30:00+00:00",
     "weather": {
       "status": "ok",
-      "temp_c": 16.1,
+      "temp_c": 16.5,
       "precip_mm": 0.0,
-      "wind_kmh": 12.6,
+      "wind_kmh": 13.4,
       "adj_pct": 0.0,
       "note": "Clear / calm",
       "applies_to": [
