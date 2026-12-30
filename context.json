@@ -409,12 +409,9 @@
     "away": "Liverpool",
     "kickoff_utc": "2026-12-30T20:15:00+00:00",
     "weather": {
-      "status": "ok",
-      "temp_c": 4.3,
-      "precip_mm": 0.0,
-      "wind_kmh": 12.2,
+      "status": "unavailable",
       "adj_pct": 0.0,
-      "note": "Clear / calm",
+      "note": "Venue weather unavailable",
       "applies_to": [
         "corners"
       ]
@@ -457,12 +454,9 @@
     "away": "Everton",
     "kickoff_utc": "2027-01-01T20:00:00+00:00",
     "weather": {
-      "status": "ok",
-      "temp_c": 1.8,
-      "precip_mm": 0.0,
-      "wind_kmh": 13.7,
+      "status": "unavailable",
       "adj_pct": 0.0,
-      "note": "Clear / calm",
+      "note": "Venue weather unavailable",
       "applies_to": [
         "corners"
       ]
@@ -548,12 +542,9 @@
     "away": "Coventry",
     "kickoff_utc": "2027-01-02T15:00:00+00:00",
     "weather": {
-      "status": "ok",
-      "temp_c": 4.5,
-      "precip_mm": 0.0,
-      "wind_kmh": 15.8,
+      "status": "unavailable",
       "adj_pct": 0.0,
-      "note": "Clear / calm",
+      "note": "Venue weather unavailable",
       "applies_to": [
         "corners"
       ]
@@ -617,12 +608,9 @@
     "away": "Atlético de Madrid",
     "kickoff_utc": "2027-01-02T13:00:00+00:00",
     "weather": {
-      "status": "ok",
-      "temp_c": 9.5,
-      "precip_mm": 0.0,
-      "wind_kmh": 16.3,
+      "status": "unavailable",
       "adj_pct": 0.0,
-      "note": "Clear / calm",
+      "note": "Venue weather unavailable",
       "applies_to": [
         "corners"
       ]
@@ -642,12 +630,9 @@
     "away": "Valencia CF",
     "kickoff_utc": "2027-01-02T15:15:00+00:00",
     "weather": {
-      "status": "ok",
-      "temp_c": 18.8,
-      "precip_mm": 0.0,
-      "wind_kmh": 21.7,
-      "adj_pct": -0.02,
-      "note": "Light rain or breezy (-2%)",
+      "status": "unavailable",
+      "adj_pct": 0.0,
+      "note": "Venue weather unavailable",
       "applies_to": [
         "corners"
       ]
@@ -667,12 +652,9 @@
     "away": "Genoa",
     "kickoff_utc": "2027-01-02T11:30:00+00:00",
     "weather": {
-      "status": "ok",
-      "temp_c": 16.0,
-      "precip_mm": 0.0,
-      "wind_kmh": 20.8,
-      "adj_pct": -0.02,
-      "note": "Light rain or breezy (-2%)",
+      "status": "unavailable",
+      "adj_pct": 0.0,
+      "note": "Venue weather unavailable",
       "applies_to": [
         "corners"
       ]
@@ -1285,6 +1267,72 @@
     "home": "Milan",
     "away": "Fiorentina",
     "kickoff_utc": "2027-01-05T19:45:00+00:00",
+    "weather": {
+      "status": "unmapped",
+      "adj_pct": 0.0,
+      "note": "Venue unmapped",
+      "applies_to": [
+        "corners"
+      ]
+    },
+    "team_news": {
+      "adj_pct": 0.0,
+      "note": "No update yet"
+    },
+    "game_script": {
+      "adj_pct": 0.0,
+      "note": "Normal"
+    }
+  },
+  "2027-01-06_Juventus_vs_Torino": {
+    "league": "ita-serie-a",
+    "home": "Juventus",
+    "away": "Torino",
+    "kickoff_utc": "2027-01-06T11:30:00+00:00",
+    "weather": {
+      "status": "unmapped",
+      "adj_pct": 0.0,
+      "note": "Venue unmapped",
+      "applies_to": [
+        "corners"
+      ]
+    },
+    "team_news": {
+      "adj_pct": 0.0,
+      "note": "No update yet"
+    },
+    "game_script": {
+      "adj_pct": 0.0,
+      "note": "Normal"
+    }
+  },
+  "2027-01-06_Frosinone_vs_Bologna": {
+    "league": "ita-serie-a",
+    "home": "Frosinone",
+    "away": "Bologna",
+    "kickoff_utc": "2027-01-06T14:00:00+00:00",
+    "weather": {
+      "status": "unmapped",
+      "adj_pct": 0.0,
+      "note": "Venue unmapped",
+      "applies_to": [
+        "corners"
+      ]
+    },
+    "team_news": {
+      "adj_pct": 0.0,
+      "note": "No update yet"
+    },
+    "game_script": {
+      "adj_pct": 0.0,
+      "note": "Normal"
+    }
+  },
+  "2027-01-06_Lecce_vs_Parma": {
+    "league": "ita-serie-a",
+    "home": "Lecce",
+    "away": "Parma",
+    "kickoff_utc": "2027-01-06T14:00:00+00:00",
     "weather": {
       "status": "unmapped",
       "adj_pct": 0.0,
