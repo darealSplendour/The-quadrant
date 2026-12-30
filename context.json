@@ -454,9 +454,12 @@
     "away": "Everton",
     "kickoff_utc": "2027-01-01T20:00:00+00:00",
     "weather": {
-      "status": "unavailable",
+      "status": "ok",
+      "temp_c": 1.6,
+      "precip_mm": 0.0,
+      "wind_kmh": 17.6,
       "adj_pct": 0.0,
-      "note": "Venue weather unavailable",
+      "note": "Clear / calm",
       "applies_to": [
         "corners"
       ]
@@ -542,9 +545,12 @@
     "away": "Coventry",
     "kickoff_utc": "2027-01-02T15:00:00+00:00",
     "weather": {
-      "status": "unavailable",
+      "status": "ok",
+      "temp_c": 4.3,
+      "precip_mm": 0.0,
+      "wind_kmh": 11.2,
       "adj_pct": 0.0,
-      "note": "Venue weather unavailable",
+      "note": "Clear / calm",
       "applies_to": [
         "corners"
       ]
@@ -608,9 +614,12 @@
     "away": "Atlético de Madrid",
     "kickoff_utc": "2027-01-02T13:00:00+00:00",
     "weather": {
-      "status": "unavailable",
-      "adj_pct": 0.0,
-      "note": "Venue weather unavailable",
+      "status": "ok",
+      "temp_c": 9.9,
+      "precip_mm": 0.1,
+      "wind_kmh": 22.1,
+      "adj_pct": -0.02,
+      "note": "Light rain or breezy (-2%)",
       "applies_to": [
         "corners"
       ]
@@ -630,9 +639,12 @@
     "away": "Valencia CF",
     "kickoff_utc": "2027-01-02T15:15:00+00:00",
     "weather": {
-      "status": "unavailable",
-      "adj_pct": 0.0,
-      "note": "Venue weather unavailable",
+      "status": "ok",
+      "temp_c": 18.4,
+      "precip_mm": 0.0,
+      "wind_kmh": 24.4,
+      "adj_pct": -0.02,
+      "note": "Light rain or breezy (-2%)",
       "applies_to": [
         "corners"
       ]
@@ -652,9 +664,12 @@
     "away": "Genoa",
     "kickoff_utc": "2027-01-02T11:30:00+00:00",
     "weather": {
-      "status": "unavailable",
-      "adj_pct": 0.0,
-      "note": "Venue weather unavailable",
+      "status": "ok",
+      "temp_c": 17.1,
+      "precip_mm": 0.0,
+      "wind_kmh": 25.3,
+      "adj_pct": -0.02,
+      "note": "Light rain or breezy (-2%)",
       "applies_to": [
         "corners"
       ]
@@ -1333,6 +1348,141 @@
     "home": "Lecce",
     "away": "Parma",
     "kickoff_utc": "2027-01-06T14:00:00+00:00",
+    "weather": {
+      "status": "unmapped",
+      "adj_pct": 0.0,
+      "note": "Venue unmapped",
+      "applies_to": [
+        "corners"
+      ]
+    },
+    "team_news": {
+      "adj_pct": 0.0,
+      "note": "No update yet"
+    },
+    "game_script": {
+      "adj_pct": 0.0,
+      "note": "Normal"
+    }
+  },
+  "2027-01-06_Crystal Palace_vs_Chelsea": {
+    "league": "eng-premier-league",
+    "home": "Crystal Palace",
+    "away": "Chelsea",
+    "kickoff_utc": "2027-01-06T19:30:00+00:00",
+    "weather": {
+      "status": "unmapped",
+      "adj_pct": 0.0,
+      "note": "Venue unmapped",
+      "applies_to": [
+        "corners"
+      ]
+    },
+    "team_news": {
+      "adj_pct": 0.0,
+      "note": "No update yet"
+    },
+    "game_script": {
+      "adj_pct": 0.0,
+      "note": "Normal"
+    }
+  },
+  "2027-01-06_Fulham_vs_Spurs": {
+    "league": "eng-premier-league",
+    "home": "Fulham",
+    "away": "Spurs",
+    "kickoff_utc": "2027-01-06T19:30:00+00:00",
+    "weather": {
+      "status": "unmapped",
+      "adj_pct": 0.0,
+      "note": "Venue unmapped",
+      "applies_to": [
+        "corners"
+      ]
+    },
+    "team_news": {
+      "adj_pct": 0.0,
+      "note": "No update yet"
+    },
+    "game_script": {
+      "adj_pct": 0.0,
+      "note": "Normal"
+    }
+  },
+  "2027-01-06_Ipswich_vs_Coventry": {
+    "league": "eng-premier-league",
+    "home": "Ipswich",
+    "away": "Coventry",
+    "kickoff_utc": "2027-01-06T19:30:00+00:00",
+    "weather": {
+      "status": "unmapped",
+      "adj_pct": 0.0,
+      "note": "Venue unmapped",
+      "applies_to": [
+        "corners"
+      ]
+    },
+    "team_news": {
+      "adj_pct": 0.0,
+      "note": "No update yet"
+    },
+    "game_script": {
+      "adj_pct": 0.0,
+      "note": "Normal"
+    }
+  },
+  "2027-01-06_Leeds_vs_Man City": {
+    "league": "eng-premier-league",
+    "home": "Leeds",
+    "away": "Man City",
+    "kickoff_utc": "2027-01-06T20:15:00+00:00",
+    "weather": {
+      "status": "ok",
+      "temp_c": 2.6,
+      "precip_mm": 0.0,
+      "wind_kmh": 5.3,
+      "adj_pct": 0.0,
+      "note": "Clear / calm",
+      "applies_to": [
+        "corners"
+      ]
+    },
+    "team_news": {
+      "adj_pct": 0.0,
+      "note": "No update yet"
+    },
+    "game_script": {
+      "adj_pct": 0.0,
+      "note": "Normal"
+    }
+  },
+  "2027-01-06_Atalanta_vs_Como": {
+    "league": "ita-serie-a",
+    "home": "Atalanta",
+    "away": "Como",
+    "kickoff_utc": "2027-01-06T17:00:00+00:00",
+    "weather": {
+      "status": "unmapped",
+      "adj_pct": 0.0,
+      "note": "Venue unmapped",
+      "applies_to": [
+        "corners"
+      ]
+    },
+    "team_news": {
+      "adj_pct": 0.0,
+      "note": "No update yet"
+    },
+    "game_script": {
+      "adj_pct": 0.0,
+      "note": "Normal"
+    }
+  },
+  "2027-01-06_Lazio_vs_Internazionale": {
+    "league": "ita-serie-a",
+    "home": "Lazio",
+    "away": "Internazionale",
+    "kickoff_utc": "2027-01-06T19:45:00+00:00",
     "weather": {
       "status": "unmapped",
       "adj_pct": 0.0,
