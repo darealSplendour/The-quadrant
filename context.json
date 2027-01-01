@@ -546,9 +546,9 @@
     "kickoff_utc": "2027-01-02T15:00:00+00:00",
     "weather": {
       "status": "ok",
-      "temp_c": 4.7,
+      "temp_c": 4.4,
       "precip_mm": 0.0,
-      "wind_kmh": 13.3,
+      "wind_kmh": 10.4,
       "adj_pct": 0.0,
       "note": "Clear / calm",
       "applies_to": [
@@ -615,9 +615,9 @@
     "kickoff_utc": "2027-01-02T13:00:00+00:00",
     "weather": {
       "status": "ok",
-      "temp_c": 10.2,
-      "precip_mm": 0.0,
-      "wind_kmh": 20.1,
+      "temp_c": 10.0,
+      "precip_mm": 0.1,
+      "wind_kmh": 23.5,
       "adj_pct": -0.02,
       "note": "Light rain or breezy (-2%)",
       "applies_to": [
@@ -640,9 +640,9 @@
     "kickoff_utc": "2027-01-02T15:15:00+00:00",
     "weather": {
       "status": "ok",
-      "temp_c": 19.9,
+      "temp_c": 19.7,
       "precip_mm": 0.0,
-      "wind_kmh": 21.4,
+      "wind_kmh": 21.7,
       "adj_pct": -0.02,
       "note": "Light rain or breezy (-2%)",
       "applies_to": [
@@ -665,11 +665,11 @@
     "kickoff_utc": "2027-01-02T11:30:00+00:00",
     "weather": {
       "status": "ok",
-      "temp_c": 16.6,
-      "precip_mm": 0.1,
-      "wind_kmh": 18.3,
-      "adj_pct": 0.0,
-      "note": "Clear / calm",
+      "temp_c": 17.3,
+      "precip_mm": 0.0,
+      "wind_kmh": 21.2,
+      "adj_pct": -0.02,
+      "note": "Light rain or breezy (-2%)",
       "applies_to": [
         "corners"
       ]
@@ -1438,9 +1438,9 @@
     "kickoff_utc": "2027-01-06T20:15:00+00:00",
     "weather": {
       "status": "ok",
-      "temp_c": 7.2,
+      "temp_c": 6.4,
       "precip_mm": 0.0,
-      "wind_kmh": 34.6,
+      "wind_kmh": 31.3,
       "adj_pct": -0.05,
       "note": "Heavy rain or strong wind (-5%)",
       "applies_to": [
@@ -1549,6 +1549,28 @@
     "home": "Napoli",
     "away": "Cagliari",
     "kickoff_utc": "2027-01-07T19:45:00+00:00",
+    "weather": {
+      "status": "unmapped",
+      "adj_pct": 0.0,
+      "note": "Venue unmapped",
+      "applies_to": [
+        "corners"
+      ]
+    },
+    "team_news": {
+      "adj_pct": 0.0,
+      "note": "No update yet"
+    },
+    "game_script": {
+      "adj_pct": 0.0,
+      "note": "Normal"
+    }
+  },
+  "2027-01-08_Elche CF_vs_Getafe CF": {
+    "league": "esp-la-liga",
+    "home": "Elche CF",
+    "away": "Getafe CF",
+    "kickoff_utc": "2027-01-08T20:00:00+00:00",
     "weather": {
       "status": "unmapped",
       "adj_pct": 0.0,
